@@ -42,6 +42,12 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 #sizer{position:absolute;left:2px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:6px}
 #sizer button{width:34px;height:34px;border-radius:17px;background:rgba(22,22,24,.88);box-shadow:inset 0 0 0 1px #3a3a3e;font-size:12px;font-weight:600}
 #sizer button[aria-pressed=true]{background:var(--ink);color:var(--inkOn);box-shadow:none}
+/* Help for text on a busy picture: nothing, a soft glow, or a square-cornered block behind it. */
+#backer{position:absolute;right:2px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:6px}
+#backer button{width:34px;height:34px;border-radius:17px;display:grid;place-items:center;background:rgba(22,22,24,.88);box-shadow:inset 0 0 0 1px #3a3a3e;font-size:14px;font-weight:600}
+#backer button[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--ink)}
+#backer [data-back=glow] span{text-shadow:0 0 5px #fff,0 0 9px #fff}
+#backer [data-back=block] span{background:var(--ink);color:var(--inkOn);padding:0 5px;line-height:18px}
 #empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;pointer-events:none;text-align:center;padding:24px}
 #empty>*{pointer-events:auto}
 .big{display:flex;align-items:center;gap:8px;height:48px;padding:0 22px;border-radius:24px;background:var(--ink);color:var(--inkOn);font-weight:600}
@@ -117,6 +123,11 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
 <main id="wrap">
   <canvas id="stage" aria-label="Story preview"></canvas>
   <div id="sizer" role="group" aria-label="Text size" hidden></div>
+  <div id="backer" role="group" aria-label="Help the text stand out" hidden>
+    <button data-back="" aria-label="Plain text" aria-pressed="true"><span>A</span></button>
+    <button data-back="glow" aria-label="Soft glow behind the text" aria-pressed="false"><span>A</span></button>
+    <button data-back="block" aria-label="Block behind the text" aria-pressed="false"><span>A</span></button>
+  </div>
   <div id="empty">
     <button class="big" id="eCam"><svg viewBox="0 0 24 24"><path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.2"/></svg>Camera</button>
     <button class="big alt" id="eLib"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 16l4.5-4.5 3.5 3.5 2.5-2.5L20 17"/></svg>Library</button>
@@ -217,7 +228,9 @@ const store = {
 const style = Object.assign({ font: 'folio-book', size: 60, color: '#ffffff', track: 0, upper: false, place: 'mc' }, store.get('st.style2', {}));
 if (!SIZES.some(s => s[1] === style.size)) style.size = 60;
 if (!PLACES[style.place]) style.place = 'mc';
-const saveStyle = () => store.set('st.style2', style);
+// The glow or block is for one picture at a time, so it is carried from text to text but not kept for next time.
+style.back = '';
+const saveStyle = () => store.set('st.style2', Object.assign({}, style, { back: undefined }));
 
 // The picture is one panel, or two or three stacked. Each panel holds a photo or a video with its own zoom and position.
 const mkCell = () => ({ el: null, kind: null, pw: 0, ph: 0, z: 1, ox: 0, oy: 0, url: null, node: null });
@@ -279,11 +292,11 @@ function layout(ctx, b) {
   return L;
 }
 
-function drawBlock(ctx, b) {
-  const L = layout(ctx, b);
-  if (!L.lines.length) return;
-  ctx.save();
-  ctx.translate(b.x, b.y); ctx.rotate(b.rot);
+// The colour that stands out behind a text colour: black behind light text, white behind dark text.
+const against = hex => { const n = parseInt(String(hex).slice(1), 16) || 0; return (0.2126 * (n >> 16 & 255) + 0.7152 * (n >> 8 & 255) + 0.0722 * (n & 255)) / 255 > 0.5 ? '#000000' : '#ffffff'; };
+// How far a block reaches past the words.
+const blockPad = b => ({ x: Math.round(b.size * 0.3), y: Math.round(b.size * 0.12) });
+function paintLines(ctx, b, L) {
   ctx.font = fontCSS(b); ctx.fillStyle = b.color; ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
   let y = -L.h / 2 + L.base;
   for (const ln of L.lines) {
@@ -292,12 +305,45 @@ function drawBlock(ctx, b) {
     else for (const g of ln.gl) { ctx.fillText(g.c, x, y); x += g.w + L.track; }
     y += L.lh;
   }
+}
+// The glow is drawn once and kept, so a video does not have to blur it again on every frame.
+function glowImage(b, L, k) {
+  const key = [b._k, b.color, b.align, k].join('\u0001'), had = b._g && b._g.find(g => g.key === key);
+  if (had) return had;
+  const pad = b.size * 1.1, w = L.w + pad * 2, h = L.h + pad * 2, c = document.createElement('canvas');
+  c.width = Math.ceil(w * k); c.height = Math.ceil(h * k);
+  const x = c.getContext('2d'), dark = against(b.color) === '#000000';
+  x.setTransform(k, 0, 0, k, 0, 0); x.translate(w / 2, h / 2);
+  // A wide soft halo, then a closer one that keeps the edges of the letters clear.
+  x.shadowColor = dark ? 'rgba(0,0,0,.5)' : 'rgba(255,255,255,.6)';
+  x.shadowBlur = b.size * 0.5 * k; paintLines(x, b, L);
+  x.shadowColor = dark ? 'rgba(0,0,0,.7)' : 'rgba(255,255,255,.8)';
+  x.shadowBlur = b.size * 0.15 * k; paintLines(x, b, L);
+  const g = { key, c, w, h };
+  b._g = [g].concat(b._g || []).slice(0, 2);
+  return g;
+}
+// k is the scale of the canvas being drawn on, which the glow needs to look the same in the preview and the finished picture.
+function drawBlock(ctx, b, k = 1) {
+  const L = layout(ctx, b);
+  if (!L.lines.length) return;
+  ctx.save();
+  ctx.translate(b.x, b.y); ctx.rotate(b.rot);
+  if (b.back === 'block') {
+    const p = blockPad(b);
+    ctx.fillStyle = against(b.color); ctx.fillRect(-L.w / 2 - p.x, -L.h / 2 - p.y - 0.5, L.w + p.x * 2, L.h + p.y * 2 + 1);
+  } else if (b.back === 'glow') { const g = glowImage(b, L, k); ctx.drawImage(g.c, -g.w / 2, -g.h / 2, g.w, g.h); }
+  paintLines(ctx, b, L);
   ctx.restore();
 }
 
 /* ---------- where text sits ---------- */
 // The space between two texts that share a place, taken from the smaller one.
-const gapOf = (a, b) => Math.round(Math.min(a.size, b.size) * 0.4);
+// Two texts with blocks sit with their blocks touching, as one stepped label.
+const gapOf = (a, b) => {
+  const base = Math.round(Math.min(a.size, b.size) * 0.4), pa = a.back === 'block' ? blockPad(a).y : 0, pb = b.back === 'block' ? blockPad(b).y : 0;
+  return pa && pb ? pa + pb : base + pa + pb;
+};
 // The place nearest to a point on the picture, by thirds.
 const placeAt = p => (p.y < H / 3 ? 't' : p.y > H * 2 / 3 ? 'b' : 'm') + (p.x < W / 3 ? 'l' : p.x > W * 2 / 3 ? 'r' : 'c');
 // A text moved by hand keeps one edge still when its words change: the left edge if its lines start on the left, and so on.
@@ -391,7 +437,7 @@ function draw(ctx, k, ui) {
   ctx.setTransform(k, 0, 0, k, 0, 0);
   ctx.fillStyle = S.bg; ctx.fillRect(0, 0, W, H);
   for (let i = 0; i < S.layout; i++) drawCell(ctx, i, ui);
-  for (const b of S.blocks) drawBlock(ctx, b);
+  for (const b of S.blocks) drawBlock(ctx, b, k);
   if (ui) drawGuides(ctx);
   ctx.restore();
 }
@@ -401,7 +447,7 @@ function drawGuides(ctx) {
   const d = S.drag, b = S.sel;
   // With more than one text on the picture, a faint frame shows which one the controls will change.
   if (b && S.mode === 'text' && b.text.trim() && S.blocks.filter(x => x.text.trim()).length > 1) {
-    const L = layout(mctx, b), p = 16;
+    const L = layout(mctx, b), p = b.back === 'block' ? blockPad(b).x + 14 : 16;
     ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.rot);
     ctx.lineWidth = 3; ctx.setLineDash([12, 10]);
     ctx.strokeStyle = 'rgba(0,0,0,.4)'; ctx.strokeRect(-L.w / 2 - p + 3, -L.h / 2 - p + 3, L.w + p * 2, L.h + p * 2);
@@ -456,7 +502,7 @@ const hasText = () => S.blocks.filter(x => x.text.trim());
 function newBlock(at) {
   const ref = S.blocks.includes(S.sel) ? S.sel : S.blocks[S.blocks.length - 1], place = at || style.place;
   const b = { id: ++uid, text: '', font: style.font, size: style.size, color: style.color, track: style.track, upper: style.upper,
-    place, align: COL_ALIGN[place[1]], x: W / 2, y: H / 2, ax: W / 2, rot: 0 };
+    back: style.back, place, align: COL_ALIGN[place[1]], x: W / 2, y: H / 2, ax: W / 2, rot: 0 };
   // Another text starts under the one before it, lined up with it, unless a spot on the picture was tapped.
   if (!at && ref && ref.text.trim()) {
     b.place = ref.place;
@@ -522,6 +568,8 @@ function syncUI() {
   if (!fixed) $('color').value = st.color;
   $('track').value = st.track;
   sizer.hidden = S.mode !== 'text' || !(b || S.blocks.length); syncSizer();
+  $('backer').hidden = sizer.hidden;
+  for (const x of $('backer').children) x.setAttribute('aria-pressed', String(x.dataset.back === (st.back || '')));
   $('copy').disabled = !has;
   $('empty').hidden = S.layout > 1 || anyMedia() || S.blocks.some(x => x.text.trim());
   $('noPhoto').hidden = !S.cells[S.cell].el;
@@ -565,6 +613,7 @@ $('clear').addEventListener('click', () => {
 $('case').addEventListener('click', () => setStyle('upper', !(S.sel || style).upper));
 pad.addEventListener('click', e => { const t = e.target.closest('[data-place]'); if (t) setPlace(t.dataset.place); });
 sizer.addEventListener('click', e => { const t = e.target.closest('[data-size]'); if (t) setStyle('size', +t.dataset.size); });
+$('backer').addEventListener('click', e => { const t = e.target.closest('[data-back]'); if (t) setStyle('back', t.dataset.back); });
 for (const s of document.querySelectorAll('#pText .sw[data-c]')) s.addEventListener('click', () => setStyle('color', s.dataset.c));
 $('color').addEventListener('input', e => setStyle('color', e.target.value));
 $('track').addEventListener('input', e => setStyle('track', +e.target.value));
@@ -1037,10 +1086,10 @@ ovGo.addEventListener('click', async () => {
 
 // The selected text alone on a clear background, for pasting into Instagram as a sticker that can still be moved.
 function stickerBlob(b) {
-  const L = layout(mctx, b), pad = Math.ceil(b.size * 0.3), w = L.w + pad * 2, h = L.h + pad * 2, k = clamp(1000 / w, 1, 4);
+  const L = layout(mctx, b), pad = Math.ceil(b.size * (b.back === 'glow' ? 0.9 : 0.4)), w = L.w + pad * 2, h = L.h + pad * 2, k = clamp(1000 / w, 1, 4);
   const c = document.createElement('canvas'); c.width = Math.ceil(w * k); c.height = Math.ceil(h * k);
   const x = c.getContext('2d'); x.setTransform(k, 0, 0, k, 0, 0);
-  drawBlock(x, Object.assign({}, b, { x: w / 2, y: h / 2, rot: 0 }));
+  drawBlock(x, Object.assign({}, b, { x: w / 2, y: h / 2, rot: 0, _g: null }), k);
   return new Promise((res, rej) => c.toBlob(v => v ? res(v) : rej(new Error('encode')), 'image/png'));
 }
 async function copyText() {

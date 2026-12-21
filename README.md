@@ -7,6 +7,7 @@ Put brand fonts on story-sized photos and videos, in the browser. An internal Gr
 - iPhone HEIC photos open in every browser. Where the browser cannot read them itself, a decoder is fetched the first time one is opened.
 - Split the picture into two or three stacked panels and mix photos and videos in them. Choosing two or three files together splits it for you.
 - Four fixed sizes: S, M, L and XL. M is the recommended size for reading text.
+- For text on a busy picture, give it a soft glow or a square-cornered block behind it. The glow or block is dark behind light text and light behind dark text.
 - Drag a text to place it by hand. It catches on the margins, the middle and the edges of the other texts.
 - Share or save the finished 1080 x 1920 picture, or copy the text alone on a clear background. With a video on the picture it makes a video, as long as the longest clip and up to a minute.
 
