@@ -27,7 +27,7 @@ button:disabled{opacity:.35;cursor:default}
 [hidden]{display:none!important}
 :focus-visible{outline:2px solid #8ab4ff;outline-offset:2px}
 svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;display:block}
-.vh{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;left:-10px;top:-10px}
+.vh{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;left:-10px;top:-10px;overflow:hidden}
 
 #top{flex:none;display:flex;align-items:flex-end;gap:6px;padding:8px 10px}
 #clear{flex:none;width:36px;height:42px;display:grid;place-items:center;color:var(--mute)}
@@ -46,8 +46,10 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 #empty>*{pointer-events:auto}
 .big{display:flex;align-items:center;gap:8px;height:48px;padding:0 22px;border-radius:24px;background:var(--ink);color:var(--inkOn);font-weight:600}
 .big.alt{background:rgba(0,0,0,.25);color:var(--ink);box-shadow:inset 0 0 0 1px #4a4a4e}
-#empty p{margin:6px 0 0;color:var(--mute);font-size:13px;line-height:1.4;max-width:230px}
-#toast{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);width:max-content;max-width:86%;padding:9px 14px;border-radius:18px;
+.split{display:flex;align-items:center;gap:8px;color:var(--mute);font-size:13px}
+.split button{width:46px;height:40px;border-radius:20px;display:grid;place-items:center;color:var(--ink);background:rgba(0,0,0,.25);box-shadow:inset 0 0 0 1px #4a4a4e}
+#empty p{margin:6px 0 0;color:var(--mute);font-size:13px;line-height:1.4;max-width:230px;pointer-events:none}
+#toast{position:absolute;left:50%;bottom:14px;z-index:6;transform:translateX(-50%);width:max-content;max-width:86%;padding:9px 14px;border-radius:18px;
   background:rgba(20,20,22,.94);box-shadow:0 0 0 1px #333;font-size:14px;text-align:center;opacity:0;transition:opacity .2s;pointer-events:none}
 #toast.on{opacity:1}
 
@@ -79,7 +81,7 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 .sw[aria-pressed=true],.sw.on{outline:2px solid var(--ink);outline-offset:2px}
 .sw.any{background:conic-gradient(#e8d9c2,#c9a27a,#7b8a6f,#6f8296,#b9a3c4,#e8d9c2)}
 .sw input{position:absolute;inset:0;width:100%;height:100%;opacity:0;border:0;padding:0;cursor:pointer}
-.sl{flex:1;min-width:64px;display:flex;flex-direction:column;gap:1px;padding-left:4px}
+.sl{flex:1;min-width:56px;display:flex;flex-direction:column;gap:1px;padding-left:4px}
 .sl span{font-size:11px;color:var(--mute)}
 input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:24px;background:none;margin:0}
 input[type=range]::-webkit-slider-runnable-track{height:3px;border-radius:2px;background:#3a3a3e}
@@ -89,11 +91,20 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
 .seg{flex:none;display:flex;background:var(--chip);border-radius:20px;padding:3px;box-shadow:inset 0 0 0 1px var(--line)}
 .seg button{height:34px;padding:0 12px;border-radius:17px;color:var(--mute);font-size:14px;font-weight:600}
 .seg button[aria-pressed=true]{background:#2c2c30;color:var(--ink)}
+#lay button{padding:0 8px}
 .sp{flex:1;min-width:0}
 .btn{flex:none;display:flex;align-items:center;gap:6px;height:40px;padding:0 13px;border-radius:20px;font-size:14px;font-weight:600;box-shadow:inset 0 0 0 1px #4a4a4e;white-space:nowrap}
 .btn.primary{background:var(--ink);color:var(--inkOn);box-shadow:none;padding:0 18px}
 #add{padding:0 12px 0 9px;gap:3px}
 @media (max-width:419px){#add{width:40px;padding:0;justify-content:center}#add span{display:none}}
+
+/* Shown while a video is being made, and after, to share it. */
+#over{position:fixed;inset:0;z-index:5;background:rgba(0,0,0,.95);display:flex;flex-direction:column;align-items:center;gap:14px;
+  padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 18px)}
+#ovBox{flex:1;min-height:0;width:100%;display:flex;align-items:center;justify-content:center}
+#ovBox canvas,#ovBox video{display:block;border-radius:10px;background:#141414}
+#ovMsg{margin:0;font-size:15px;line-height:1.35;text-align:center;min-height:20px;max-width:320px}
+#ovBtns{display:flex;gap:10px}
 </style>
 </head>
 <body>
@@ -109,7 +120,11 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
   <div id="empty">
     <button class="big" id="eCam"><svg viewBox="0 0 24 24"><path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.2"/></svg>Camera</button>
     <button class="big alt" id="eLib"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 16l4.5-4.5 3.5 3.5 2.5-2.5L20 17"/></svg>Library</button>
-    <p id="hint">Or start typing for a plain background.</p>
+    <div class="split" id="eSplit"><span>Split screen</span>
+      <button data-lay="2" aria-label="Two stacked panels"><svg viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="1.5"/><path d="M7 12h10"/></svg></button>
+      <button data-lay="3" aria-label="Three stacked panels"><svg viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="1.5"/><path d="M7 9h10M7 15h10"/></svg></button>
+    </div>
+    <p id="hint">Or tap the picture where you want your words.</p>
   </div>
   <div id="toast" role="status" aria-live="polite"></div>
 </main>
@@ -133,12 +148,18 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
       <button class="btn" id="cam"><svg viewBox="0 0 24 24"><path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.2"/></svg>Camera</button>
       <button class="btn" id="lib"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 16l4.5-4.5 3.5 3.5 2.5-2.5L20 17"/></svg>Library</button>
       <span class="sp"></span>
+      <button class="ico" id="sound" aria-pressed="true" hidden></button>
       <button class="btn" id="noPhoto" hidden>Remove</button>
     </div>
     <div class="row">
+      <div class="seg" id="lay" role="group" aria-label="Split screen">
+        <button data-lay="1" aria-label="One picture"><svg viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="1.5"/></svg></button>
+        <button data-lay="2" aria-label="Two stacked panels"><svg viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="1.5"/><path d="M7 12h10"/></svg></button>
+        <button data-lay="3" aria-label="Three stacked panels"><svg viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="1.5"/><path d="M7 9h10M7 15h10"/></svg></button>
+      </div>
       <div class="seg" id="fit"><button data-fit="fill">Fill</button><button data-fit="fit">Fit</button></div>
       <label class="sw any" id="bgC"><input type="color" id="bg" value="#141414" aria-label="Background colour"></label>
-      <label class="sl"><span>Dim photo</span><input type="range" id="dim" min="0" max="60" step="1" value="0"></label>
+      <label class="sl"><span>Dim</span><input type="range" id="dim" min="0" max="60" step="1" value="0"></label>
     </div>
   </div>
   <div class="row">
@@ -150,9 +171,16 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
   </div>
 </section>
 
+<div id="over" hidden>
+  <div id="ovBox"></div>
+  <p id="ovMsg" role="status" aria-live="polite"></p>
+  <div id="ovBtns"><button class="btn" id="ovCancel">Cancel</button><button class="btn primary" id="ovGo" hidden>Share</button></div>
+</div>
+
 <input class="vh" type="file" id="fCam" accept="image/*" capture="environment" tabindex="-1" aria-hidden="true">
-<input class="vh" type="file" id="fLib" accept="image/*" tabindex="-1" aria-hidden="true">
+<input class="vh" type="file" id="fLib" accept="image/*,video/*" multiple tabindex="-1" aria-hidden="true">
 <input class="vh" type="file" id="fFont" accept=".ttf,.otf,.woff,.woff2" multiple tabindex="-1" aria-hidden="true">
+<div class="vh" id="vids" aria-hidden="true"></div>
 
 <script>
 (() => {
@@ -161,35 +189,39 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
 const W = 1080, H = 1920, MARGIN = 72, SMIN = 28, SMAX = 460;
 // Rough areas Instagram covers with its own header and reply bar. Placed text starts and stops just inside them.
 const SAFE_T = 250, SAFE_B = 340, TOP = SAFE_T + 20, BOT = H - SAFE_B - 20;
-// The fixed sizes, largest first. M is the recommended size for reading text on a story.
+// The fixed sizes, largest first. M is the recommended size for reading text.
 const SIZES = [['XL', 135], ['L', 90], ['M', 60], ['S', 40]];
 // Nine places: top, middle or bottom, then left, centre or right. The column also sets how the lines are lined up.
 const PLACES = { tl: 'Top left', tc: 'Top centre', tr: 'Top right', ml: 'Middle left', mc: 'Middle', mr: 'Middle right', bl: 'Bottom left', bc: 'Bottom centre', br: 'Bottom right' };
 const COL_ALIGN = { l: 'left', c: 'center', r: 'right' };
 // Fonts that come with the app. A file that is not there is skipped.
 const BUILTIN = [
-  { id: 'folio-light', name: 'Folio Light', file: 'fonts/FolioBT-Light.ttf' },
   { id: 'folio-book', name: 'Folio Book', file: 'fonts/FolioBT-Book.ttf' },
   { id: 'spectral-light', name: 'Spectral Light', file: 'fonts/Spectral-Light.ttf' },
   { id: 'spectral-light-italic', name: 'Spectral Italic', file: 'fonts/Spectral-LightItalic.ttf' }
 ];
+// The longest video a story takes, in seconds.
+const MAXV = 60;
 const SYS = 'system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif';
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const stage = $('stage'), sctx = stage.getContext('2d'), ta = $('text'), sizer = $('sizer'), pad = $('pad');
 const mctx = document.createElement('canvas').getContext('2d');
+const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
 const store = {
   get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
 };
 // The last style used. New text starts from it, so a returning user only has to type.
-const style = Object.assign({ font: 'folio-light', size: 60, color: '#ffffff', track: 0, upper: false, place: 'mc' }, store.get('st.style2', {}));
+const style = Object.assign({ font: 'folio-book', size: 60, color: '#ffffff', track: 0, upper: false, place: 'mc' }, store.get('st.style2', {}));
 if (!SIZES.some(s => s[1] === style.size)) style.size = 60;
 if (!PLACES[style.place]) style.place = 'mc';
 const saveStyle = () => store.set('st.style2', style);
 
-const S = { photo: null, pw: 0, ph: 0, z: 1, ox: 0, oy: 0, dim: 0, bg: '#141414', blocks: [], sel: null, mode: 'text', drag: null };
+// The picture is one panel, or two or three stacked. Each panel holds a photo or a video with its own zoom and position.
+const mkCell = () => ({ el: null, kind: null, pw: 0, ph: 0, z: 1, ox: 0, oy: 0, url: null, node: null });
+const S = { layout: 1, cells: [mkCell(), mkCell(), mkCell()], cell: 0, dim: 0, bg: '#141414', sound: true, blocks: [], sel: null, mode: 'text', drag: null };
 // Shown in this order: the fonts that come with the app, then added ones, then the phone's own.
 const fonts = [{ id: 'system', name: 'System', fixed: true, rank: 1e9 }];
 const faces = new Map();
@@ -266,6 +298,8 @@ function drawBlock(ctx, b) {
 /* ---------- where text sits ---------- */
 // The space between two texts that share a place, taken from the smaller one.
 const gapOf = (a, b) => Math.round(Math.min(a.size, b.size) * 0.4);
+// The place nearest to a point on the picture, by thirds.
+const placeAt = p => (p.y < H / 3 ? 't' : p.y > H * 2 / 3 ? 'b' : 'm') + (p.x < W / 3 ? 'l' : p.x > W * 2 / 3 ? 'r' : 'c');
 // A text moved by hand keeps one edge still when its words change: the left edge if its lines start on the left, and so on.
 function setAx(b) { const w = layout(mctx, b).w; b.ax = b.align === 'left' ? b.x - w / 2 : b.align === 'right' ? b.x + w / 2 : b.x; }
 // Works out where every text goes. Texts in the same place stack in a tidy column, evenly spaced, and stay
@@ -312,25 +346,51 @@ function snapBlock(d, x, y) {
   setAx(b);
 }
 
-/* ---------- photo placement ---------- */
-const fitScale = () => Math.min(W / S.pw, H / S.ph);
-const fillZ = () => Math.max(W / S.pw, H / S.ph) / fitScale();
-function photoRect() { const s = fitScale() * S.z, w = S.pw * s, h = S.ph * s; return { x: (W - w) / 2 + S.ox, y: (H - h) / 2 + S.oy, w, h }; }
-function clampPhoto() {
-  const s = fitScale() * S.z, mx = Math.max(0, (S.pw * s - W) / 2), my = Math.max(0, (S.ph * s - H) / 2);
-  S.ox = clamp(S.ox, -mx, mx); S.oy = clamp(S.oy, -my, my);
+/* ---------- panels: photos and videos ---------- */
+const cellRect = i => ({ x: 0, y: H / S.layout * i, w: W, h: H / S.layout });
+const live = () => S.cells.slice(0, S.layout);
+const vids = () => live().filter(c => c.kind === 'video');
+const anyMedia = () => live().some(c => c.el);
+const cellAt = p => clamp(Math.floor(p.y / (H / S.layout)), 0, S.layout - 1);
+const fitScale = (c, r) => Math.min(r.w / c.pw, r.h / c.ph);
+const fillZ = (c, r) => Math.max(r.w / c.pw, r.h / c.ph) / fitScale(c, r);
+function mediaRect(i) { const c = S.cells[i], r = cellRect(i), s = fitScale(c, r) * c.z, w = c.pw * s, h = c.ph * s; return { x: r.x + (r.w - w) / 2 + c.ox, y: r.y + (r.h - h) / 2 + c.oy, w, h }; }
+function clampCell(i) {
+  const c = S.cells[i], r = cellRect(i), s = fitScale(c, r) * c.z, mx = Math.max(0, (c.pw * s - r.w) / 2), my = Math.max(0, (c.ph * s - r.h) / 2);
+  c.ox = clamp(c.ox, -mx, mx); c.oy = clamp(c.oy, -my, my);
+}
+function fillCellView(i) { const c = S.cells[i]; if (c.el) { c.z = fillZ(c, cellRect(i)); c.ox = c.oy = 0; } }
+
+function drawCell(ctx, i, ui) {
+  const c = S.cells[i], r = cellRect(i);
+  if (c.el) {
+    const p = mediaRect(i);
+    ctx.save(); ctx.beginPath(); ctx.rect(r.x, r.y, r.w, r.h); ctx.clip();
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+    try { ctx.drawImage(c.el, p.x, p.y, p.w, p.h); } catch {}
+    if (S.dim > 0) { ctx.fillStyle = `rgba(0,0,0,${S.dim / 100})`; ctx.fillRect(p.x, p.y, p.w, p.h); }
+    ctx.restore();
+  } else if (ui && S.layout > 1) {
+    // An empty panel asks for a photo or video. Never in the finished picture.
+    const cx = r.x + r.w / 2, cy = r.y + r.h / 2 - 26;
+    ctx.save();
+    ctx.fillStyle = i % 2 ? 'rgba(255,255,255,.05)' : 'rgba(255,255,255,.1)'; ctx.fillRect(r.x, r.y, r.w, r.h);
+    ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(cx - 34, cy); ctx.lineTo(cx + 34, cy); ctx.moveTo(cx, cy - 34); ctx.lineTo(cx, cy + 34); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.font = `38px ${SYS}`; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillText('Photo or video', cx, cy + 60);
+    ctx.restore();
+  }
+  // In Photo mode a frame marks the panel the buttons will change.
+  if (ui && S.layout > 1 && S.mode === 'photo' && i === S.cell) {
+    ctx.save(); ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 6; ctx.strokeRect(r.x + 3, r.y + 3, r.w - 6, r.h - 6); ctx.restore();
+  }
 }
 
 function draw(ctx, k, ui) {
   ctx.save();
   ctx.setTransform(k, 0, 0, k, 0, 0);
   ctx.fillStyle = S.bg; ctx.fillRect(0, 0, W, H);
-  if (S.photo) {
-    const r = photoRect();
-    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(S.photo, r.x, r.y, r.w, r.h);
-    if (S.dim > 0) { ctx.fillStyle = `rgba(0,0,0,${S.dim / 100})`; ctx.fillRect(r.x, r.y, r.w, r.h); }
-  }
+  for (let i = 0; i < S.layout; i++) drawCell(ctx, i, ui);
   for (const b of S.blocks) drawBlock(ctx, b);
   if (ui) drawGuides(ctx);
   ctx.restore();
@@ -361,15 +421,23 @@ function drawGuides(ctx) {
 }
 
 /* ---------- rendering ---------- */
-let raf = 0, blobP = null, blobT = 0;
-function render() { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; draw(sctx, stage.width / W, true); }); }
+let raf = 0, looping = false, exporting = false, blobP = null, blobT = 0;
+const paint = () => draw(sctx, stage.width / W, true);
+function render() { if (raf || looping) return; raf = requestAnimationFrame(() => { raf = 0; paint(); }); }
+// With a video on the picture the preview is redrawn every frame.
+function loop() { if (!vids().length || exporting) { looping = false; return render(); } paint(); requestAnimationFrame(loop); }
+function startLoop() { if (!looping && !exporting && vids().length) { looping = true; requestAnimationFrame(loop); } }
 function renderBlob() {
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   draw(c.getContext('2d'), 1, false);
   return new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('encode')), 'image/jpeg', 0.95));
 }
-// The finished picture is made ahead of time so Share can open straight from the tap.
-function changed() { reflow(); blobP = null; clearTimeout(blobT); blobT = setTimeout(() => { if (!blobP) blobP = renderBlob(); }, 500); render(); }
+// The finished picture is made ahead of time so Share can open straight from the tap. A video is only made when asked for.
+function changed() {
+  reflow(); blobP = null; clearTimeout(blobT);
+  if (!vids().length) blobT = setTimeout(() => { if (!blobP && !vids().length) blobP = renderBlob(); }, 500);
+  render();
+}
 const getBlob = () => blobP || (blobP = renderBlob());
 
 function fitStage() {
@@ -385,12 +453,12 @@ function fitStage() {
 
 /* ---------- blocks ---------- */
 const hasText = () => S.blocks.filter(x => x.text.trim());
-function newBlock() {
-  const ref = S.blocks.includes(S.sel) ? S.sel : S.blocks[S.blocks.length - 1];
+function newBlock(at) {
+  const ref = S.blocks.includes(S.sel) ? S.sel : S.blocks[S.blocks.length - 1], place = at || style.place;
   const b = { id: ++uid, text: '', font: style.font, size: style.size, color: style.color, track: style.track, upper: style.upper,
-    place: style.place, align: COL_ALIGN[style.place[1]], x: W / 2, y: H / 2, ax: W / 2, rot: 0 };
-  // Another text starts under the one before it, lined up with it. One tap on the grid sends it somewhere else.
-  if (ref && ref.text.trim()) {
+    place, align: COL_ALIGN[place[1]], x: W / 2, y: H / 2, ax: W / 2, rot: 0 };
+  // Another text starts under the one before it, lined up with it, unless a spot on the picture was tapped.
+  if (!at && ref && ref.text.trim()) {
     b.place = ref.place;
     if (!ref.place) { b.align = ref.align; b.ax = ref.ax; b.x = ref.x; b.y = Math.min(BOT, ref.y + layout(mctx, ref).h / 2 + gapOf(ref, b) + b.size * 0.6); }
   }
@@ -426,16 +494,17 @@ for (const id in PLACES) {
   x.dataset.place = id; x.setAttribute('aria-label', PLACES[id]); x.setAttribute('aria-pressed', 'false');
   pad.appendChild(x);
 }
+const SOUND = { on: '<svg viewBox="0 0 24 24"><path d="M4 10v4h3l4 3.5v-11L7 10z"/><path d="M15 9.5a3.5 3.5 0 010 5M17.5 7a7 7 0 010 10"/></svg>', off: '<svg viewBox="0 0 24 24"><path d="M4 10v4h3l4 3.5v-11L7 10z"/><path d="M15.5 9.5l5 5M20.5 9.5l-5 5"/></svg>' };
 function grow() { ta.style.height = '42px'; ta.style.height = clamp(ta.scrollHeight + 2, 42, 88) + 'px'; }
 function syncSizer() {
   const size = (S.sel || style).size;
   for (const x of sizer.children) x.setAttribute('aria-pressed', String(+x.dataset.size === size));
 }
 function syncFit() {
-  const f = S.photo ? fillZ() : 0;
+  const c = S.cells[S.cell], f = c.el ? fillZ(c, cellRect(S.cell)) : 0;
   for (const x of $('fit').children) {
-    const on = !!S.photo && (x.dataset.fit === 'fill' ? Math.abs(S.z - f) < 0.005 : Math.abs(S.z - 1) < 0.005 && f > 1.005);
-    x.setAttribute('aria-pressed', String(on)); x.disabled = !S.photo;
+    const on = !!c.el && (x.dataset.fit === 'fill' ? Math.abs(c.z - f) < 0.005 : Math.abs(c.z - 1) < 0.005 && f > 1.005);
+    x.setAttribute('aria-pressed', String(on)); x.disabled = !c.el;
   }
 }
 function syncUI() {
@@ -454,8 +523,11 @@ function syncUI() {
   $('track').value = st.track;
   sizer.hidden = S.mode !== 'text' || !(b || S.blocks.length); syncSizer();
   $('copy').disabled = !has;
-  $('empty').hidden = !!S.photo || S.blocks.some(x => x.text.trim());
-  $('noPhoto').hidden = !S.photo;
+  $('empty').hidden = S.layout > 1 || anyMedia() || S.blocks.some(x => x.text.trim());
+  $('noPhoto').hidden = !S.cells[S.cell].el;
+  for (const x of $('lay').children) x.setAttribute('aria-pressed', String(+x.dataset.lay === S.layout));
+  const snd = $('sound'); snd.hidden = !vids().length; snd.innerHTML = S.sound ? SOUND.on : SOUND.off;
+  snd.setAttribute('aria-pressed', String(S.sound)); snd.setAttribute('aria-label', S.sound ? 'Sound is kept. Tap for a silent video.' : 'Silent video. Tap to keep the sound.');
   $('bgC').style.background = S.bg;
   syncFit();
 }
@@ -463,6 +535,15 @@ function setMode(m) {
   S.mode = m; $('pText').hidden = m !== 'text'; $('pPhoto').hidden = m !== 'photo';
   for (const x of $('mode').children) x.setAttribute('aria-pressed', String(x.dataset.mode === m));
   syncUI(); render();
+}
+// One picture, or two or three stacked panels. A panel that goes out of sight keeps its photo or video for later.
+function setLayout(n) {
+  if (n === S.layout) return;
+  S.layout = n;
+  S.cells.forEach((c, i) => { if (i < n) fillCellView(i); if (c.kind === 'video') { if (i < n) c.el.play().catch(() => {}); else c.el.pause(); } });
+  const e = live().findIndex(c => !c.el);
+  S.cell = e >= 0 ? e : Math.min(S.cell, n - 1);
+  syncUI(); changed(); startLoop();
 }
 let toastT = 0;
 function toast(msg, ms = 2800) { const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), ms); }
@@ -489,12 +570,18 @@ $('color').addEventListener('input', e => setStyle('color', e.target.value));
 $('track').addEventListener('input', e => setStyle('track', +e.target.value));
 $('mode').addEventListener('click', e => { const t = e.target.closest('[data-mode]'); if (t) setMode(t.dataset.mode); });
 $('add').addEventListener('click', () => { if (!S.sel || S.sel.text.trim()) select(newBlock()); setMode('text'); ta.focus(); });
-$('fit').addEventListener('click', e => { const t = e.target.closest('[data-fit]'); if (!t || !S.photo) return; S.z = t.dataset.fit === 'fill' ? fillZ() : 1; S.ox = S.oy = 0; syncFit(); changed(); });
+$('lay').addEventListener('click', e => { const t = e.target.closest('[data-lay]'); if (t) setLayout(+t.dataset.lay); });
+$('eSplit').addEventListener('click', e => { const t = e.target.closest('[data-lay]'); if (t) { setLayout(+t.dataset.lay); setMode('photo'); } });
+$('fit').addEventListener('click', e => {
+  const t = e.target.closest('[data-fit]'), c = S.cells[S.cell]; if (!t || !c.el) return;
+  c.z = t.dataset.fit === 'fill' ? fillZ(c, cellRect(S.cell)) : 1; c.ox = c.oy = 0; syncFit(); changed();
+});
 $('bg').addEventListener('input', e => { S.bg = e.target.value; syncUI(); changed(); });
 $('dim').addEventListener('input', e => { S.dim = +e.target.value; changed(); });
-$('noPhoto').addEventListener('click', () => { S.photo = null; syncUI(); changed(); });
+$('sound').addEventListener('click', () => { S.sound = !S.sound; syncUI(); toast(S.sound ? 'The video will keep its sound.' : 'The video will be silent.'); });
+$('noPhoto').addEventListener('click', () => { freeCell(S.cells[S.cell]); syncUI(); changed(); });
 for (const [btn, input] of [['eCam', 'fCam'], ['cam', 'fCam'], ['eLib', 'fLib'], ['lib', 'fLib']]) $(btn).addEventListener('click', () => $(input).click());
-for (const id of ['fCam', 'fLib']) $(id).addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) loadPhoto(f); });
+for (const id of ['fCam', 'fLib']) $(id).addEventListener('change', e => { const fs = [...e.target.files]; e.target.value = ''; if (fs.length) addFiles(id === 'fCam' ? fs.slice(0, 1) : fs); });
 
 /* ---------- touch on the picture ---------- */
 const pts = new Map();
@@ -509,6 +596,7 @@ function hit(p) {
   return null;
 }
 function two() { const [a, b] = [...pts.values()]; return { d: Math.hypot(b.x - a.x, b.y - a.y) || 1, a: Math.atan2(b.y - a.y, b.x - a.x), cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2 }; }
+const zMax = (c, i) => Math.max(8, fillZ(c, cellRect(i)) * 4);
 
 stage.addEventListener('pointerdown', e => {
   if (e.pointerType === 'mouse' && e.button !== 0) return;
@@ -522,16 +610,20 @@ stage.addEventListener('pointerdown', e => {
       if (S.sel !== b) { select(b); render(); }
       if (S.mode !== 'text') setMode('text');
       S.drag = { kind: 'block', b, p0: p, x0: b.x, y0: b.y, active: false, gx: null, gy: null };
-    }
-    else if (S.mode === 'photo' && S.photo) S.drag = { kind: 'photo', p0: p, ox0: S.ox, oy0: S.oy, active: false };
-    else S.drag = null;
+    } else if (S.mode === 'photo') {
+      const i = cellAt(p), c = S.cells[i];
+      if (S.cell !== i) { S.cell = i; syncUI(); render(); }
+      S.drag = c.el ? { kind: 'photo', i, p0: p, ox0: c.ox, oy0: c.oy, active: false } : null;
+    } else S.drag = null;
   } else if (pts.size === 2) {
-    // Two fingers resize the text that is selected, and turn and move it once it is off the grid. With no text selected they zoom the photo.
+    // Two fingers resize the text that is selected, and turn and move it once it is off the grid. With no text selected they zoom the panel under them.
     const t = two(); moved = true;
     const b = (S.drag && S.drag.kind === 'block' && S.drag.b) || (S.mode === 'text' && S.sel && S.sel.text.trim() ? S.sel : null);
     if (b) S.drag = { kind: 'pinch', b, t0: t, size0: b.size, rot0: b.rot, x0: b.x, y0: b.y, active: true };
-    else if (S.photo) S.drag = { kind: 'zoom', t0: t, z0: S.z, ox0: S.ox, oy0: S.oy, active: true };
-    else S.drag = null;
+    else {
+      const i = S.drag && S.drag.kind === 'photo' ? S.drag.i : cellAt({ y: t.cy }), c = S.cells[i];
+      S.drag = c.el ? { kind: 'zoom', i, t0: t, z0: c.z, ox0: c.ox, oy0: c.oy, active: true } : null;
+    }
   }
 });
 stage.addEventListener('pointermove', e => {
@@ -545,7 +637,7 @@ stage.addEventListener('pointermove', e => {
       // Moving a text by hand takes it off the grid. It still catches on the guides.
       if (d.b.place) { d.b.place = null; setAx(d.b); syncUI(); }
       snapBlock(d, d.x0 + dx, d.y0 + dy);
-    } else { S.ox = d.ox0 + dx; S.oy = d.oy0 + dy; clampPhoto(); }
+    } else { const c = S.cells[d.i]; c.ox = d.ox0 + dx; c.oy = d.oy0 + dy; clampCell(d.i); }
     changed();
   } else if (pts.size >= 2) {
     const t = two();
@@ -560,14 +652,18 @@ stage.addEventListener('pointermove', e => {
       }
       syncSizer();
     } else {
-      const z = clamp(d.z0 * t.d / d.t0.d, 1, Math.max(8, fillZ() * 4)), k = z / d.z0;
-      S.z = z;
-      S.ox = t.cx - W / 2 - (d.t0.cx - W / 2 - d.ox0) * k; S.oy = t.cy - H / 2 - (d.t0.cy - H / 2 - d.oy0) * k;
-      clampPhoto(); syncFit();
+      const c = S.cells[d.i], r = cellRect(d.i), mx = r.x + r.w / 2, my = r.y + r.h / 2;
+      const z = clamp(d.z0 * t.d / d.t0.d, 1, zMax(c, d.i)), k = z / d.z0;
+      c.z = z;
+      c.ox = t.cx - mx - (d.t0.cx - mx - d.ox0) * k; c.oy = t.cy - my - (d.t0.cy - my - d.oy0) * k;
+      clampCell(d.i); syncFit();
     }
     changed();
   }
 });
+// A phone in low power mode holds videos still until a finger lifts off the screen.
+const wake = () => { if (!exporting) for (const c of vids()) if (c.el.paused) c.el.play().catch(() => {}); };
+addEventListener('pointerup', wake); addEventListener('click', wake);
 function endPointer(e) {
   if (!pts.has(e.pointerId)) return;
   pts.delete(e.pointerId);
@@ -583,34 +679,137 @@ function endPointer(e) {
 }
 stage.addEventListener('pointerup', endPointer);
 stage.addEventListener('pointercancel', endPointer);
-// A tap on a text picks it. A tap on the text that is already picked opens the keyboard to edit it.
 stage.addEventListener('click', e => {
   if (moved) { moved = false; return; }
-  const b = hit(pos(e));
-  if (b) { if (S.sel !== b) select(b); if (S.mode !== 'text') setMode('text'); if (tapSel) ta.focus(); render(); }
-  else if (document.activeElement === ta) ta.blur();
+  const p = pos(e), b = hit(p);
+  // A tap on a text picks it. A tap on the text that is already picked opens the keyboard to edit it.
+  if (b) { if (S.sel !== b) select(b); if (S.mode !== 'text') setMode('text'); if (tapSel) ta.focus(); render(); return; }
+  const i = cellAt(p), typing = document.activeElement === ta;
+  // A tap on an empty panel asks for its photo or video.
+  if (!S.cells[i].el && (S.layout > 1 || S.mode === 'photo') && !typing) { S.cell = i; syncUI(); render(); return $('fLib').click(); }
+  if (S.mode === 'photo') return;
+  // A tap anywhere else starts a new text in the nearest of the nine places and opens the keyboard.
+  // While typing, a tap away finishes the text. A text with no words yet just moves to the new spot.
+  const now = S.blocks.includes(S.sel) ? S.sel : null;
+  if (typing && now && now.text.trim()) return ta.blur();
+  const id = placeAt(p);
+  if (now && !now.text.trim()) now.place = id; else select(newBlock(id));
+  style.place = id; saveStyle(); syncUI(); changed(); ta.focus();
 });
 stage.addEventListener('wheel', e => {
   e.preventDefault();
-  const k = Math.exp(-e.deltaY * 0.002), b = S.sel;
+  const k = Math.exp(-e.deltaY * 0.002), b = S.sel, i = cellAt(pos(e)), c = S.cells[i];
   if (S.mode === 'text' && b && b.text.trim()) { b.size = clamp(Math.round(b.size * k), SMIN, SMAX); if (!b.place) setAx(b); syncSizer(); changed(); }
-  else if (S.photo) { S.z = clamp(S.z * k, 1, Math.max(8, fillZ() * 4)); clampPhoto(); syncFit(); changed(); }
+  else if (c.el) { c.z = clamp(c.z * k, 1, zMax(c, i)); clampCell(i); syncFit(); changed(); }
 }, { passive: false });
 
-/* ---------- photo ---------- */
-async function loadPhoto(file) {
+/* ---------- photos and videos ---------- */
+const isVideo = f => /^video\//.test(f.type) || /\.(mov|mp4|m4v|webm)$/i.test(f.name);
+const isImage = f => /^image\//.test(f.type) || /\.(jpe?g|png|webp|gif|avif|heic|heif)$/i.test(f.name);
+function freeCell(c) {
+  if (c.kind === 'video') { try { c.el.pause(); if (c.node) c.node.disconnect(); c.el.remove(); c.el.removeAttribute('src'); c.el.load(); } catch {} }
+  if (c.url) URL.revokeObjectURL(c.url);
+  Object.assign(c, mkCell());
+}
+
+// iPhone photos are HEIC. Safari reads them itself. Other browsers need a decoder, which is fetched only the first time one is opened.
+const isHeic = buf => { const s = String.fromCharCode(...new Uint8Array(buf, 0, Math.min(16, buf.byteLength))); return s.slice(4, 8) === 'ftyp' && /^(hei[cxms]|hev[cxms]|mif1|msf1)/.test(s.slice(8, 12)); };
+// iPhone photos use the wider Display P3 colours. The name sits in the colour profile near the start of the file.
+function isP3(buf) {
+  const d = new Uint8Array(buf, 0, Math.min(buf.byteLength, 262144)), a = 'Display P3', n = a.length;
+  for (let i = 0; i + n * 2 < d.length; i++) {
+    if (d[i] !== 68) continue;
+    let one = true, wide = true;
+    for (let k = 1; k < n && (one || wide); k++) { const ch = a.charCodeAt(k); if (d[i + k] !== ch) one = false; if (d[i + k * 2] !== ch || d[i + k * 2 - 1] !== 0) wide = false; }
+    if (one || wide) return true;
+  }
+  return false;
+}
+let heifP = null;
+const loadHeif = () => heifP || (heifP = new Promise((res, rej) => {
+  const s = document.createElement('script'); s.src = 'vendor/libheif-bundle.js';
+  s.onload = () => window.libheif ? res(window.libheif) : rej(new Error('decoder'));
+  s.onerror = () => rej(new Error('decoder'));
+  document.head.appendChild(s);
+}).catch(e => { heifP = null; e.heic = 'none'; throw e; }));
+async function decodeHeic(buf) {
+  const lib = await loadHeif();
+  try {
+    const imgs = new lib.HeifDecoder().decode(new Uint8Array(buf));
+    if (!imgs || !imgs.length) throw new Error('empty');
+    const im = imgs[0], w = im.get_width(), h = im.get_height();
+    let c = document.createElement('canvas'); c.width = w; c.height = h;
+    let x = null, id = null;
+    if (isP3(buf)) try { x = c.getContext('2d', { colorSpace: 'display-p3' }); id = new ImageData(w, h, { colorSpace: 'display-p3' }); } catch { c = document.createElement('canvas'); c.width = w; c.height = h; x = null; }
+    if (!x || !id) { x = c.getContext('2d'); id = x.createImageData(w, h); }
+    await new Promise((res, rej) => im.display(id, d => d ? res() : rej(new Error('pixels'))));
+    x.putImageData(id, 0, 0);
+    for (const i of imgs) if (i.free) i.free();
+    return c;
+  } catch (e) { e.heic = 'bad'; throw e; }
+}
+async function loadImage(file) {
   const url = URL.createObjectURL(file);
   try {
-    const img = new Image(); img.src = url; await img.decode();
+    let src, sw, sh;
+    try {
+      // Waiting for the picture to load is the route every browser takes, even for very large photos.
+      const img = new Image();
+      await new Promise((res, rej) => { img.onload = res; img.onerror = () => rej(new Error('image')); img.src = url; });
+      try { await img.decode(); } catch {}
+      src = img; sw = img.naturalWidth; sh = img.naturalHeight;
+    } catch (e) {
+      const buf = await file.arrayBuffer();
+      if (!isHeic(buf)) throw e;
+      toast('Opening the photo', 8000);
+      src = await decodeHeic(buf); sw = src.width; sh = src.height;
+      $('toast').classList.remove('on');
+    }
+    if (!sw || !sh) throw new Error('image');
     // Phone photos can be 48 megapixels. Keep a copy that is plenty for a 1080 x 1920 story and let the original go.
-    const s = Math.min(1, 2880 / Math.max(img.naturalWidth, img.naturalHeight));
-    const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * s); c.height = Math.round(img.naturalHeight * s);
-    const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(img, 0, 0, c.width, c.height);
-    S.photo = c; S.pw = c.width; S.ph = c.height; S.z = fillZ(); S.ox = S.oy = 0;
-    syncUI(); changed();
-  } catch { toast('That photo could not be opened.'); }
-  finally { URL.revokeObjectURL(url); }
+    const s = Math.min(1, 2880 / Math.max(sw, sh));
+    const c = document.createElement('canvas'); c.width = Math.round(sw * s); c.height = Math.round(sh * s);
+    const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(src, 0, 0, c.width, c.height);
+    return { el: c, kind: 'image', pw: c.width, ph: c.height };
+  } finally { URL.revokeObjectURL(url); }
 }
+// Videos play silently on a loop in the preview. They sit in the page, out of sight, because some phones only play a video that is part of the page.
+async function loadVideo(file) {
+  const url = URL.createObjectURL(file), v = document.createElement('video');
+  v.muted = true; v.loop = true; v.playsInline = true; v.preload = 'auto';
+  v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.style.width = '2px';
+  $('vids').appendChild(v);
+  try {
+    await new Promise((res, rej) => {
+      const t = setTimeout(() => rej(new Error('video')), 20000), ok = () => { clearTimeout(t); res(); };
+      v.addEventListener('loadeddata', ok, { once: true });
+      v.addEventListener('error', () => { clearTimeout(t); rej(new Error('video')); }, { once: true });
+      v.src = url; v.load(); v.play().catch(() => {});
+    });
+    if (!v.videoWidth || !v.videoHeight) throw new Error('video');
+    return { el: v, kind: 'video', pw: v.videoWidth, ph: v.videoHeight, url };
+  } catch (e) { v.remove(); URL.revokeObjectURL(url); e.video = true; throw e; }
+}
+// One file goes into the selected panel. Two or three chosen together fill the panels in order, and split the picture if it was not split yet.
+async function addFiles(files) {
+  files = files.filter(f => isVideo(f) || isImage(f)).slice(0, 3);
+  if (!files.length) return toast('That file is not a photo or video.');
+  if (files.length > S.layout) setLayout(files.length);
+  let i = files.length > 1 ? clamp(S.cell, 0, S.layout - files.length) : S.cell, err = null;
+  for (const f of files) {
+    try {
+      const m = await (isVideo(f) ? loadVideo(f) : loadImage(f)), c = S.cells[i];
+      freeCell(c); Object.assign(c, m); fillCellView(i);
+    } catch (e) { err = e; }
+    i++;
+  }
+  const e = live().findIndex(c => !c.el);
+  if (e >= 0) S.cell = e; else if (files.length > 1) S.cell = Math.min(i, S.layout) - 1;
+  syncUI(); changed(); startLoop();
+  if (err) toast(err.heic === 'none' ? 'This browser cannot open HEIC photos. Try Safari, or use a JPEG.'
+    : err.heic ? 'That HEIC photo could not be opened.' : err.video ? 'That video could not be opened.' : 'That photo could not be opened.', 4200);
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !exporting) { for (const c of vids()) c.el.play().catch(() => {}); startLoop(); } });
 
 /* ---------- fonts (added ones are kept on this device only) ---------- */
 let dbp = null;
@@ -735,6 +934,7 @@ function download(blob, name) {
   setTimeout(() => URL.revokeObjectURL(url), 4000);
 }
 async function share() {
+  if (vids().length) return makeVideo();
   let blob;
   try { blob = await getBlob(); } catch { return toast('The picture could not be made. Try again.'); }
   const name = `story-${stamp()}.jpg`;
@@ -742,6 +942,98 @@ async function share() {
   try { await navigator.share({ files: [new File([blob], name, { type: 'image/jpeg' })] }); }
   catch (e) { if (e && e.name !== 'AbortError') { download(blob, name); toast('Sharing did not open, so a copy was saved instead.'); } }
 }
+
+/* ---------- making a video ---------- */
+// With a video on the picture the story is recorded as it plays, at 1080 x 1920, for as long as the longest video (up to a minute).
+// Shorter videos go round again until it ends. It takes as long to make as it does to watch.
+const over = $('over'), ovBox = $('ovBox'), ovMsg = $('ovMsg'), ovGo = $('ovGo'), ovCancel = $('ovCancel');
+let actx = null, cancelExport = null, outVideo = null;
+const recType = () => window.MediaRecorder && ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'].find(t => MediaRecorder.isTypeSupported(t));
+// A steady 30 beats a second for drawing the frames. It runs off the page's own clock so it keeps time when the screen is busy.
+function ticker(fn) {
+  try {
+    const u = URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),1000/30)'], { type: 'text/javascript' })), w = new Worker(u);
+    w.onmessage = fn;
+    return () => { w.terminate(); URL.revokeObjectURL(u); };
+  } catch { const t = setInterval(fn, 1000 / 30); return () => clearInterval(t); }
+}
+function fitOv(el) { const r = ovBox.getBoundingClientRect(), h = Math.max(160, Math.min(r.height, r.width * 16 / 9)); el.style.height = h + 'px'; el.style.width = h * 9 / 16 + 'px'; }
+function closeOver() { over.hidden = true; ovBox.textContent = ''; if (outVideo) { URL.revokeObjectURL(outVideo.url); outVideo = null; } }
+async function makeVideo() {
+  if (exporting) return;
+  const type = recType();
+  if (!type || !stage.captureStream) return toast('This browser cannot make videos. Use Safari or Chrome.');
+  const vs = vids(), lead = vs.reduce((a, c) => ((c.el.duration || 0) > (a.el.duration || 0) ? c : a));
+  const dur = clamp(isFinite(lead.el.duration) && lead.el.duration > 0 ? lead.el.duration : 8, 0.5, MAXV);
+  let cancelled = false, dest = null, blob = null;
+  exporting = true; cancelExport = () => { cancelled = true; };
+  // Sound has to be switched on inside the tap itself, or a phone refuses it.
+  if (S.sound) try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state !== 'running') actx.resume();
+    dest = actx.createMediaStreamDestination();
+    for (const v of vs) { v.node = v.node || actx.createMediaElementSource(v.el); v.node.connect(dest); v.el.muted = false; v.el.play().catch(() => {}); }
+  } catch { dest = null; for (const v of vs) v.el.muted = true; }
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d');
+  reflow(); draw(x, 1, false);
+  ovBox.textContent = ''; ovBox.appendChild(c); ovGo.hidden = true; ovCancel.textContent = 'Cancel'; ovMsg.textContent = 'Getting ready'; over.hidden = false; fitOv(c);
+  let rec = null, stream = null;
+  try {
+    stream = c.captureStream(30);
+    const tr = dest && dest.stream.getAudioTracks()[0], chunks = [];
+    if (tr) stream.addTrack(tr);
+    rec = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 10e6, audioBitsPerSecond: 160e3 });
+    rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+    const stopped = new Promise((res, rej) => { rec.onstop = res; rec.onerror = () => rej(new Error('record')); });
+    // Every video starts again from its first frame.
+    await Promise.all(vs.map(v => new Promise(res => {
+      v.el.pause(); v.el.loop = v !== lead;
+      const t = setTimeout(res, 1500);
+      v.el.addEventListener('seeked', () => { clearTimeout(t); res(); }, { once: true });
+      v.el.currentTime = 0;
+    })));
+    let ended = false; const onEnd = () => { ended = true; };
+    lead.el.addEventListener('ended', onEnd, { once: true });
+    draw(x, 1, false); rec.start();
+    await Promise.all(vs.map(v => v.el.play().catch(() => { v.el.muted = true; return v.el.play().catch(() => {}); })));
+    const t0 = performance.now();
+    await new Promise(res => {
+      const stop = ticker(() => {
+        draw(x, 1, false);
+        const t = (performance.now() - t0) / 1000;
+        ovMsg.textContent = `Making your video: ${Math.min(Math.round(dur), Math.floor(t))} of ${Math.round(dur)} seconds`;
+        if (ended || cancelled || t >= dur + 1 || t >= MAXV) { stop(); res(); }
+      });
+    });
+    lead.el.removeEventListener('ended', onEnd);
+    rec.stop(); await stopped;
+    if (!cancelled && chunks.length) blob = new Blob(chunks, { type: type.split(';')[0] });
+  } catch { blob = null; try { if (rec && rec.state !== 'inactive') rec.stop(); } catch {} }
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  // Back to the quiet, looping preview.
+  for (const v of vs) { v.el.muted = true; v.el.loop = true; if (v.node && dest) try { v.node.disconnect(dest); } catch {} v.el.play().catch(() => {}); }
+  exporting = false; cancelExport = null; startLoop();
+  if (cancelled) return closeOver();
+  if (!blob || !blob.size) { closeOver(); return toast('The video could not be made. Try again.'); }
+  const mp4 = /mp4/.test(type), name = `story-${stamp()}.${mp4 ? 'mp4' : 'webm'}`, file = new File([blob], name, { type: blob.type });
+  outVideo = { blob, file, name, url: URL.createObjectURL(blob), secs: dur, sound: !!dest };
+  const v = document.createElement('video');
+  v.src = outVideo.url; v.controls = true; v.loop = true; v.muted = true; v.playsInline = true; v.setAttribute('playsinline', '');
+  ovBox.textContent = ''; ovBox.appendChild(v); fitOv(v); v.play().catch(() => {});
+  let can = false; try { can = canShareFiles && navigator.canShare({ files: [file] }); } catch {}
+  outVideo.can = can;
+  ovMsg.textContent = mp4 ? 'Your video is ready.' : 'Your video is ready. It is a WebM file, which Instagram may not take.';
+  ovGo.textContent = can ? 'Share' : 'Save'; ovGo.hidden = false; ovCancel.textContent = 'Close';
+}
+ovCancel.addEventListener('click', () => { if (cancelExport) cancelExport(); else closeOver(); });
+ovGo.addEventListener('click', async () => {
+  const o = outVideo; if (!o) return;
+  if (!o.can) { download(o.blob, o.name); return toast('Saved to your downloads.'); }
+  try { await navigator.share({ files: [o.file] }); }
+  catch (e) { if (e && e.name !== 'AbortError') { download(o.blob, o.name); toast('Sharing did not open, so a copy was saved instead.'); } }
+});
+
 // The selected text alone on a clear background, for pasting into Instagram as a sticker that can still be moved.
 function stickerBlob(b) {
   const L = layout(mctx, b), pad = Math.ceil(b.size * 0.3), w = L.w + pad * 2, h = L.h + pad * 2, k = clamp(1000 / w, 1, 4);
@@ -770,13 +1062,15 @@ $('copy').addEventListener('click', copyText);
 addEventListener('dragover', e => e.preventDefault());
 addEventListener('drop', e => {
   e.preventDefault();
-  const fs = [...e.dataTransfer.files], fnts = fs.filter(f => /\.(ttf|otf|woff2?)$/i.test(f.name)), img = fs.find(f => f.type.startsWith('image/'));
+  const fs = [...e.dataTransfer.files], fnts = fs.filter(f => /\.(ttf|otf|woff2?)$/i.test(f.name)), media = fs.filter(f => isVideo(f) || isImage(f));
   if (fnts.length) addFontFiles(fnts);
-  if (img) loadPhoto(img);
+  if (media.length) addFiles(media);
 });
 document.addEventListener('gesturestart', e => e.preventDefault());
 addEventListener('scroll', () => { if (scrollY) scrollTo(0, 0); });
 new ResizeObserver(fitStage).observe($('wrap'));
+// An iPhone hands over library photos as JPEG when HEIC is not asked for by name, which is the safest route there. Elsewhere HEIC files have to be allowed in.
+if (!ios) $('fLib').accept = 'image/*,video/*,.heic,.heif';
 
 (async function init() {
   renderFonts(); fitStage();
@@ -788,12 +1082,11 @@ new ResizeObserver(fitStage).observe($('wrap'));
     try { await addFace(r.id, r.data); fonts.push({ id: r.id, name: r.name, bytes: r.bytes, rank: userRank++ }); } catch {}
   }
   fontsVer++; sortFonts(); renderFonts(); changed();
-  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  if (ios && !navigator.standalone) $('hint').textContent = 'For full screen, add this page to your Home Screen.';
+  if (ios && !navigator.standalone) $('hint').textContent = 'Or tap the picture where you want your words. For full screen, add this page to your Home Screen.';
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
 
-window.storyType = { S, fonts, style, SIZES, getBlob, stickerBlob, layout: b => layout(mctx, b), addFontFiles, loadPhoto, setPlace, reflow };
+window.storyType = { S, fonts, style, SIZES, getBlob, stickerBlob, layout: b => layout(mctx, b), addFontFiles, addFiles, loadPhoto: f => addFiles([f]), setPlace, setLayout, makeVideo, reflow, out: () => outVideo };
 })();
 </script>
 </body>
