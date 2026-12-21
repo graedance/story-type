@@ -39,9 +39,9 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 
 #wrap{flex:1;min-height:0;position:relative;display:flex;align-items:center;justify-content:center}
 #stage{display:block;border-radius:10px;touch-action:none;background:#141414;box-shadow:0 0 0 1px #1c1c1f}
-#sizer{position:absolute;left:2px;top:50%;height:min(46%,260px);width:40px;transform:translateY(-50%);touch-action:none;cursor:ns-resize}
-#sizer::before{content:"";position:absolute;left:50%;top:0;bottom:0;width:3px;margin-left:-1.5px;border-radius:2px;background:rgba(255,255,255,.4);box-shadow:0 0 0 1px rgba(0,0,0,.25)}
-#sizer i{position:absolute;left:50%;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.55)}
+#sizer{position:absolute;left:2px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:6px}
+#sizer button{width:34px;height:34px;border-radius:17px;background:rgba(22,22,24,.88);box-shadow:inset 0 0 0 1px #3a3a3e;font-size:12px;font-weight:600}
+#sizer button[aria-pressed=true]{background:var(--ink);color:var(--inkOn);box-shadow:none}
 #empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;pointer-events:none;text-align:center;padding:24px}
 #empty>*{pointer-events:auto}
 .big{display:flex;align-items:center;gap:8px;height:48px;padding:0 22px;border-radius:24px;background:var(--ink);color:var(--inkOn);font-weight:600}
@@ -52,10 +52,24 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 #toast.on{opacity:1}
 
 #panel{flex:none;padding:4px 0 6px}
+#pText{display:flex;align-items:center}
+.col{flex:1;min-width:0}
+.col .row{padding-left:8px}
+/* Nine places the text can sit. The lit cell shows where it is and which way its lines are lined up. */
+#pad{flex:none;width:90px;height:90px;margin-left:10px;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);
+  border-radius:14px;background:var(--chip);box-shadow:inset 0 0 0 1px var(--line)}
+#pad button{display:grid;place-items:center}
+#pad button::before{content:"";width:5px;height:5px;border-radius:50%;background:#56565a}
+#pad button[aria-pressed=true]::before{width:16px;height:12px;border-radius:0;background:
+  linear-gradient(var(--ink),var(--ink)) 50% 0/100% 2px no-repeat,
+  linear-gradient(var(--ink),var(--ink)) 50% 50%/60% 2px no-repeat,
+  linear-gradient(var(--ink),var(--ink)) 50% 100%/80% 2px no-repeat}
+#pad button[data-place$=l][aria-pressed=true]::before{background-position:0 0,0 50%,0 100%}
+#pad button[data-place$=r][aria-pressed=true]::before{background-position:100% 0,100% 50%,100% 100%}
 .row{display:flex;align-items:center;gap:8px;height:48px;padding:0 10px}
 .scroll{overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .scroll::-webkit-scrollbar{display:none}
-.chip{flex:none;height:36px;padding:0 14px;border-radius:18px;background:var(--chip);box-shadow:inset 0 0 0 1px var(--line);font-size:16px;white-space:nowrap;max-width:220px;overflow:hidden;text-overflow:ellipsis}
+.chip{flex:none;height:36px;padding:0 13px;border-radius:18px;background:var(--chip);box-shadow:inset 0 0 0 1px var(--line);font-size:16px;white-space:nowrap;max-width:220px;overflow:hidden;text-overflow:ellipsis}
 .chip[aria-pressed=true]{background:var(--ink);color:var(--inkOn);box-shadow:none}
 .chip.add{color:var(--mute);font-size:14px}
 .chip.add.first{color:var(--ink);box-shadow:inset 0 0 0 1px #6a6a6e}
@@ -78,18 +92,20 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
 .sp{flex:1;min-width:0}
 .btn{flex:none;display:flex;align-items:center;gap:6px;height:40px;padding:0 13px;border-radius:20px;font-size:14px;font-weight:600;box-shadow:inset 0 0 0 1px #4a4a4e;white-space:nowrap}
 .btn.primary{background:var(--ink);color:var(--inkOn);box-shadow:none;padding:0 18px}
+#add{padding:0 12px 0 9px;gap:3px}
+@media (max-width:419px){#add{width:40px;padding:0;justify-content:center}#add span{display:none}}
 </style>
 </head>
 <body>
 <header id="top">
-  <button id="clear" aria-label="Clear this text" style="visibility:hidden"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <button id="clear" aria-label="Remove this text" style="visibility:hidden"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   <textarea id="text" rows="1" placeholder="Type your text" aria-label="Story text" autocomplete="off" spellcheck="true"></textarea>
   <button id="done" style="visibility:hidden">Done</button>
 </header>
 
 <main id="wrap">
   <canvas id="stage" aria-label="Story preview"></canvas>
-  <div id="sizer" role="slider" tabindex="0" aria-label="Text size" aria-orientation="vertical" hidden><i></i></div>
+  <div id="sizer" role="group" aria-label="Text size" hidden></div>
   <div id="empty">
     <button class="big" id="eCam"><svg viewBox="0 0 24 24"><path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.2"/></svg>Camera</button>
     <button class="big alt" id="eLib"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 16l4.5-4.5 3.5 3.5 2.5-2.5L20 17"/></svg>Library</button>
@@ -100,14 +116,16 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
 
 <section id="panel">
   <div id="pText">
-    <div class="row scroll" id="fonts"></div>
-    <div class="row">
-      <button class="ico" id="case" aria-label="All capitals" aria-pressed="false">Aa</button>
-      <button class="ico" id="align" aria-label="Alignment"></button>
-      <button class="sw" data-c="#ffffff" style="background:#fff" aria-label="White text"></button>
-      <button class="sw" data-c="#111111" style="background:#111" aria-label="Black text"></button>
-      <label class="sw any" id="anyC"><input type="color" id="color" value="#e8d9c2" aria-label="Pick a text colour"></label>
-      <label class="sl"><span>Spacing</span><input type="range" id="track" min="-40" max="400" step="5" value="0"></label>
+    <div id="pad" role="group" aria-label="Where the text sits"></div>
+    <div class="col">
+      <div class="row scroll" id="fonts"></div>
+      <div class="row">
+        <button class="ico" id="case" aria-label="All capitals" aria-pressed="false">Aa</button>
+        <button class="sw" data-c="#ffffff" style="background:#fff" aria-label="White text"></button>
+        <button class="sw" data-c="#111111" style="background:#111" aria-label="Black text"></button>
+        <label class="sw any" id="anyC"><input type="color" id="color" value="#e8d9c2" aria-label="Pick a text colour"></label>
+        <label class="sl"><span>Spacing</span><input type="range" id="track" min="-40" max="400" step="5" value="0"></label>
+      </div>
     </div>
   </div>
   <div id="pPhoto" hidden>
@@ -125,7 +143,7 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
   </div>
   <div class="row">
     <div class="seg" id="mode"><button data-mode="text" aria-pressed="true">Text</button><button data-mode="photo" aria-pressed="false">Photo</button></div>
-    <button class="ico" id="add" aria-label="Add another text"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+    <button class="btn" id="add" aria-label="Add another text"><svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg><span>Text</span></button>
     <span class="sp"></span>
     <button class="btn" id="copy" disabled>Copy text</button>
     <button class="btn primary" id="share">Share</button>
@@ -140,13 +158,25 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
 (() => {
 'use strict';
 // The story frame is 1080 x 1920. Everything is positioned in those pixels and the preview is just a scaled view.
-const W = 1080, H = 1920, MARGIN = 60, SMIN = 28, SMAX = 460;
-// Rough areas Instagram covers with its own header and reply bar.
-const SAFE_T = 250, SAFE_B = 340;
+const W = 1080, H = 1920, MARGIN = 72, SMIN = 28, SMAX = 460;
+// Rough areas Instagram covers with its own header and reply bar. Placed text starts and stops just inside them.
+const SAFE_T = 250, SAFE_B = 340, TOP = SAFE_T + 20, BOT = H - SAFE_B - 20;
+// The fixed sizes, largest first. M is the recommended size for reading text on a story.
+const SIZES = [['XL', 135], ['L', 90], ['M', 60], ['S', 40]];
+// Nine places: top, middle or bottom, then left, centre or right. The column also sets how the lines are lined up.
+const PLACES = { tl: 'Top left', tc: 'Top centre', tr: 'Top right', ml: 'Middle left', mc: 'Middle', mr: 'Middle right', bl: 'Bottom left', bc: 'Bottom centre', br: 'Bottom right' };
+const COL_ALIGN = { l: 'left', c: 'center', r: 'right' };
+// Fonts that come with the app. A file that is not there is skipped.
+const BUILTIN = [
+  { id: 'folio-light', name: 'Folio Light', file: 'fonts/FolioBT-Light.ttf' },
+  { id: 'folio-book', name: 'Folio Book', file: 'fonts/FolioBT-Book.ttf' },
+  { id: 'spectral-light', name: 'Spectral Light', file: 'fonts/Spectral-Light.ttf' },
+  { id: 'spectral-light-italic', name: 'Spectral Italic', file: 'fonts/Spectral-LightItalic.ttf' }
+];
 const SYS = 'system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif';
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-const stage = $('stage'), sctx = stage.getContext('2d'), ta = $('text'), sizer = $('sizer');
+const stage = $('stage'), sctx = stage.getContext('2d'), ta = $('text'), sizer = $('sizer'), pad = $('pad');
 const mctx = document.createElement('canvas').getContext('2d');
 
 const store = {
@@ -154,18 +184,27 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
 };
 // The last style used. New text starts from it, so a returning user only has to type.
-const style = Object.assign({ font: 'system', size: 96, color: '#ffffff', align: 'center', track: 0, upper: false }, store.get('st.style', {}));
-const saveStyle = () => store.set('st.style', style);
+const style = Object.assign({ font: 'folio-light', size: 60, color: '#ffffff', track: 0, upper: false, place: 'mc' }, store.get('st.style2', {}));
+if (!SIZES.some(s => s[1] === style.size)) style.size = 60;
+if (!PLACES[style.place]) style.place = 'mc';
+const saveStyle = () => store.set('st.style2', style);
 
 const S = { photo: null, pw: 0, ph: 0, z: 1, ox: 0, oy: 0, dim: 0, bg: '#141414', blocks: [], sel: null, mode: 'text', drag: null };
-const fonts = [{ id: 'system', name: 'System' }];
+// Shown in this order: the fonts that come with the app, then added ones, then the phone's own.
+const fonts = [{ id: 'system', name: 'System', fixed: true, rank: 1e9 }];
 const faces = new Map();
-let fontsVer = 0, uid = 0;
+let fontsVer = 0, uid = 0, userRank = 10;
 
 /* ---------- text layout and drawing ---------- */
 const segm = window.Intl && Intl.Segmenter ? new Intl.Segmenter(undefined, { granularity: 'grapheme' }) : null;
 const graphemes = s => segm ? Array.from(segm.segment(s), x => x.segment) : Array.from(s);
-const fam = id => id !== 'system' && fonts.some(f => f.id === id) ? `"ST-${id}",${SYS}` : SYS;
+// A font that is not on this device falls back to an added one of the same name, then to the first one in the list.
+const useFont = id => {
+  if (fonts.some(f => f.id === id)) return id;
+  const own = BUILTIN.find(f => f.id === id), like = own && fonts.find(f => f.name.toLowerCase().startsWith(own.name.toLowerCase()));
+  return (like || fonts[0]).id;
+};
+const fam = id => { id = useFont(id); return id === 'system' ? SYS : `"ST-${id}",${SYS}`; };
 const fontCSS = b => `${b.size}px ${fam(b.font)}`;
 
 function wrapPara(p, max, meas) {
@@ -224,6 +263,55 @@ function drawBlock(ctx, b) {
   ctx.restore();
 }
 
+/* ---------- where text sits ---------- */
+// The space between two texts that share a place, taken from the smaller one.
+const gapOf = (a, b) => Math.round(Math.min(a.size, b.size) * 0.4);
+// A text moved by hand keeps one edge still when its words change: the left edge if its lines start on the left, and so on.
+function setAx(b) { const w = layout(mctx, b).w; b.ax = b.align === 'left' ? b.x - w / 2 : b.align === 'right' ? b.x + w / 2 : b.x; }
+// Works out where every text goes. Texts in the same place stack in a tidy column, evenly spaced, and stay
+// lined up as their words, font or size change.
+function reflow() {
+  const stacks = {};
+  for (const b of S.blocks) {
+    const L = layout(mctx, b);
+    if (b.place) {
+      const col = b.place[1];
+      b.rot = 0; b.align = COL_ALIGN[col];
+      b.x = col === 'l' ? MARGIN + L.w / 2 : col === 'r' ? W - MARGIN - L.w / 2 : W / 2;
+      if (L.lines.length) (stacks[b.place] = stacks[b.place] || []).push(b);
+    } else if (!b.rot) b.x = b.align === 'left' ? b.ax + L.w / 2 : b.align === 'right' ? b.ax - L.w / 2 : b.ax;
+  }
+  for (const id in stacks) {
+    const bs = stacks[id], hs = bs.map(b => layout(mctx, b).h);
+    let total = hs.reduce((a, h) => a + h, 0);
+    for (let i = 1; i < bs.length; i++) total += gapOf(bs[i - 1], bs[i]);
+    let y = id[0] === 't' ? TOP : id[0] === 'b' ? BOT - total : H / 2 - total / 2;
+    bs.forEach((b, i) => { if (i) y += gapOf(bs[i - 1], b); b.y = y + hs[i] / 2; y += hs[i]; });
+  }
+}
+// While a text is dragged it catches on the margins, the middle, and the edges of the other texts.
+function snapBlock(d, x, y) {
+  const b = d.b, L = layout(mctx, b), hw = L.w / 2, hh = L.h / 2, T = 20;
+  let sx = null, sy = null;
+  // off is how far the edge being lined up sits from the middle of the text.
+  const tx = (line, off, align) => { const dist = Math.abs(line - off - x); if (dist < T && (!sx || dist < sx.dist)) sx = { v: line - off, dist, line, align }; };
+  const ty = (line, off) => { const dist = Math.abs(line - off - y); if (dist < T && (!sy || dist < sy.dist)) sy = { v: line - off, dist, line }; };
+  tx(W / 2, 0, 'center'); ty(H / 2, 0);
+  if (!b.rot) {
+    tx(MARGIN, -hw, 'left'); tx(W - MARGIN, hw, 'right'); ty(TOP, -hh); ty(BOT, hh);
+    for (const o of S.blocks) {
+      if (o === b || o.rot || !o.text.trim()) continue;
+      const M = layout(mctx, o), g = gapOf(o, b);
+      tx(o.x - M.w / 2, -hw, 'left'); tx(o.x, 0, 'center'); tx(o.x + M.w / 2, hw, 'right');
+      ty(o.y + M.h / 2 + g, -hh); ty(o.y - M.h / 2 - g, hh); ty(o.y, 0);
+    }
+  }
+  b.x = sx ? sx.v : x; b.y = sy ? sy.v : y;
+  if (sx && !b.rot) b.align = sx.align;
+  d.gx = sx ? sx.line : null; d.gy = sy ? sy.line : null;
+  setAx(b);
+}
+
 /* ---------- photo placement ---------- */
 const fitScale = () => Math.min(W / S.pw, H / S.ph);
 const fillZ = () => Math.max(W / S.pw, H / S.ph) / fitScale();
@@ -248,18 +336,27 @@ function draw(ctx, k, ui) {
   ctx.restore();
 }
 
-// Shown only while a text block is being moved, never in the exported picture.
+// Helpers on the preview only, never in the exported picture.
 function drawGuides(ctx) {
-  const d = S.drag;
-  if (!d || !d.active || !d.b) return;
+  const d = S.drag, b = S.sel;
+  // With more than one text on the picture, a faint frame shows which one the controls will change.
+  if (b && S.mode === 'text' && b.text.trim() && S.blocks.filter(x => x.text.trim()).length > 1) {
+    const L = layout(mctx, b), p = 16;
+    ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.rot);
+    ctx.lineWidth = 3; ctx.setLineDash([12, 10]);
+    ctx.strokeStyle = 'rgba(0,0,0,.4)'; ctx.strokeRect(-L.w / 2 - p + 3, -L.h / 2 - p + 3, L.w + p * 2, L.h + p * 2);
+    ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.strokeRect(-L.w / 2 - p, -L.h / 2 - p, L.w + p * 2, L.h + p * 2);
+    ctx.restore();
+  }
+  if (!d || !d.active || d.kind !== 'block') return;
   ctx.fillStyle = 'rgba(0,0,0,.3)';
   ctx.fillRect(0, 0, W, SAFE_T); ctx.fillRect(0, H - SAFE_B, W, SAFE_B);
   ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,255,255,.6)';
   ctx.setLineDash([16, 14]); ctx.beginPath();
   ctx.moveTo(0, SAFE_T); ctx.lineTo(W, SAFE_T); ctx.moveTo(0, H - SAFE_B); ctx.lineTo(W, H - SAFE_B); ctx.stroke();
   ctx.setLineDash([]); ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.beginPath();
-  if (d.snapX) { ctx.moveTo(W / 2, 0); ctx.lineTo(W / 2, H); }
-  if (d.snapY) { ctx.moveTo(0, H / 2); ctx.lineTo(W, H / 2); }
+  if (d.gx != null) { ctx.moveTo(d.gx, 0); ctx.lineTo(d.gx, H); }
+  if (d.gy != null) { ctx.moveTo(0, d.gy); ctx.lineTo(W, d.gy); }
   ctx.stroke();
 }
 
@@ -272,7 +369,7 @@ function renderBlob() {
   return new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('encode')), 'image/jpeg', 0.95));
 }
 // The finished picture is made ahead of time so Share can open straight from the tap.
-function changed() { blobP = null; clearTimeout(blobT); blobT = setTimeout(() => { if (!blobP) blobP = renderBlob(); }, 500); render(); }
+function changed() { reflow(); blobP = null; clearTimeout(blobT); blobT = setTimeout(() => { if (!blobP) blobP = renderBlob(); }, 500); render(); }
 const getBlob = () => blobP || (blobP = renderBlob());
 
 function fitStage() {
@@ -287,10 +384,16 @@ function fitStage() {
 }
 
 /* ---------- blocks ---------- */
+const hasText = () => S.blocks.filter(x => x.text.trim());
 function newBlock() {
-  const b = { id: ++uid, text: '', font: style.font, size: style.size, color: style.color, align: style.align, track: style.track, upper: style.upper, x: W / 2, y: H / 2, rot: 0 };
-  const last = S.blocks[S.blocks.length - 1];
-  if (last) b.y = Math.min(H - SAFE_B - 80, last.y + layout(mctx, last).h / 2 + b.size * 1.1);
+  const ref = S.blocks.includes(S.sel) ? S.sel : S.blocks[S.blocks.length - 1];
+  const b = { id: ++uid, text: '', font: style.font, size: style.size, color: style.color, track: style.track, upper: style.upper,
+    place: style.place, align: COL_ALIGN[style.place[1]], x: W / 2, y: H / 2, ax: W / 2, rot: 0 };
+  // Another text starts under the one before it, lined up with it. One tap on the grid sends it somewhere else.
+  if (ref && ref.text.trim()) {
+    b.place = ref.place;
+    if (!ref.place) { b.align = ref.align; b.ax = ref.ax; b.x = ref.x; b.y = Math.min(BOT, ref.y + layout(mctx, ref).h / 2 + gapOf(ref, b) + b.size * 0.6); }
+  }
   S.blocks.push(b);
   return b;
 }
@@ -301,16 +404,32 @@ function select(b) {
 }
 const cur = () => S.sel || select(newBlock());
 function setStyle(k, v) { if (S.sel) S.sel[k] = v; style[k] = v; saveStyle(); syncUI(); changed(); }
+// Sends the selected text to one of the nine places. It joins the bottom of whatever is already there.
+function setPlace(id) {
+  const b = S.sel;
+  if (b && S.blocks.includes(b)) {
+    if (b.place !== id) { S.blocks.splice(S.blocks.indexOf(b), 1); S.blocks.push(b); }
+    b.place = id;
+  } else if (hasText().length) toast('Your next text will start here. Tap a text first to move it.');
+  style.place = id; saveStyle(); syncUI(); changed();
+}
 
 /* ---------- controls ---------- */
-const ALIGN = { left: [[4, 20], [4, 13], [4, 17]], center: [[4, 20], [7.5, 16.5], [5.5, 18.5]], right: [[4, 20], [11, 20], [7, 20]] };
-const alignIcon = a => `<svg viewBox="0 0 24 24">${ALIGN[a].map((l, i) => `<path d="M${l[0]} ${7 + i * 5}H${l[1]}"/>`).join('')}</svg>`;
+for (const [label, v] of SIZES) {
+  const x = document.createElement('button');
+  x.dataset.size = v; x.textContent = label; x.setAttribute('aria-pressed', 'false');
+  x.setAttribute('aria-label', ({ S: 'Small', M: 'Medium, the recommended size', L: 'Large', XL: 'Extra large' })[label]);
+  sizer.appendChild(x);
+}
+for (const id in PLACES) {
+  const x = document.createElement('button');
+  x.dataset.place = id; x.setAttribute('aria-label', PLACES[id]); x.setAttribute('aria-pressed', 'false');
+  pad.appendChild(x);
+}
 function grow() { ta.style.height = '42px'; ta.style.height = clamp(ta.scrollHeight + 2, 42, 88) + 'px'; }
-function setSizer() {
-  const b = S.sel; if (!b) return;
-  const t = clamp(Math.log(b.size / SMIN) / Math.log(SMAX / SMIN), 0, 1);
-  sizer.firstElementChild.style.top = (1 - t) * 100 + '%';
-  sizer.setAttribute('aria-valuemin', SMIN); sizer.setAttribute('aria-valuemax', SMAX); sizer.setAttribute('aria-valuenow', Math.round(b.size));
+function syncSizer() {
+  const size = (S.sel || style).size;
+  for (const x of sizer.children) x.setAttribute('aria-pressed', String(+x.dataset.size === size));
 }
 function syncFit() {
   const f = S.photo ? fillZ() : 0;
@@ -324,16 +443,16 @@ function syncUI() {
   if (ta.value !== (b ? b.text : '')) ta.value = b ? b.text : '';
   grow();
   $('clear').style.visibility = b && b.text ? 'visible' : 'hidden';
-  const known = fonts.some(f => f.id === st.font);
-  for (const c of $('fonts').querySelectorAll('[data-font]')) c.setAttribute('aria-pressed', String(c.dataset.font === (known ? st.font : 'system')));
+  const font = useFont(st.font);
+  for (const c of $('fonts').querySelectorAll('[data-font]')) c.setAttribute('aria-pressed', String(c.dataset.font === font));
   const cs = $('case'); cs.textContent = st.upper ? 'AA' : 'Aa'; cs.setAttribute('aria-pressed', String(st.upper));
-  const al = $('align'); al.innerHTML = alignIcon(st.align); al.setAttribute('aria-label', 'Alignment: ' + ({ left: 'left', center: 'centre', right: 'right' })[st.align]);
+  for (const x of pad.children) x.setAttribute('aria-pressed', String(x.dataset.place === st.place));
   let fixed = false;
   for (const s of document.querySelectorAll('#pText .sw[data-c]')) { const on = s.dataset.c === st.color; fixed = fixed || on; s.setAttribute('aria-pressed', String(on)); }
   const any = $('anyC'); any.classList.toggle('on', !fixed); any.style.background = fixed ? '' : st.color;
   if (!fixed) $('color').value = st.color;
   $('track').value = st.track;
-  sizer.hidden = !(has && S.mode === 'text'); setSizer();
+  sizer.hidden = S.mode !== 'text' || !(b || S.blocks.length); syncSizer();
   $('copy').disabled = !has;
   $('empty').hidden = !!S.photo || S.blocks.some(x => x.text.trim());
   $('noPhoto').hidden = !S.photo;
@@ -363,7 +482,8 @@ $('clear').addEventListener('click', () => {
   S.sel = null; ta.value = ''; syncUI(); changed();
 });
 $('case').addEventListener('click', () => setStyle('upper', !(S.sel || style).upper));
-$('align').addEventListener('click', () => { const o = ['center', 'left', 'right'], a = (S.sel || style).align; setStyle('align', o[(o.indexOf(a) + 1) % 3]); });
+pad.addEventListener('click', e => { const t = e.target.closest('[data-place]'); if (t) setPlace(t.dataset.place); });
+sizer.addEventListener('click', e => { const t = e.target.closest('[data-size]'); if (t) setStyle('size', +t.dataset.size); });
 for (const s of document.querySelectorAll('#pText .sw[data-c]')) s.addEventListener('click', () => setStyle('color', s.dataset.c));
 $('color').addEventListener('input', e => setStyle('color', e.target.value));
 $('track').addEventListener('input', e => setStyle('track', +e.target.value));
@@ -376,24 +496,9 @@ $('noPhoto').addEventListener('click', () => { S.photo = null; syncUI(); changed
 for (const [btn, input] of [['eCam', 'fCam'], ['cam', 'fCam'], ['eLib', 'fLib'], ['lib', 'fLib']]) $(btn).addEventListener('click', () => $(input).click());
 for (const id of ['fCam', 'fLib']) $(id).addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) loadPhoto(f); });
 
-// Size slider on the left edge of the picture, as in Instagram. The scale is logarithmic so small sizes get fine control.
-function sizerMove(e) {
-  const b = S.sel; if (!b) return;
-  const r = sizer.getBoundingClientRect(), t = clamp(1 - (e.clientY - r.top) / r.height, 0, 1);
-  b.size = Math.round(SMIN * Math.pow(SMAX / SMIN, t)); setSizer(); changed();
-}
-sizer.addEventListener('pointerdown', e => { sizer.setPointerCapture(e.pointerId); sizer.dataset.on = '1'; sizerMove(e); });
-sizer.addEventListener('pointermove', e => { if (sizer.dataset.on) sizerMove(e); });
-for (const ev of ['pointerup', 'pointercancel']) sizer.addEventListener(ev, () => { if (!sizer.dataset.on) return; delete sizer.dataset.on; if (S.sel) setStyle('size', S.sel.size); });
-sizer.addEventListener('keydown', e => {
-  const up = e.key === 'ArrowUp' || e.key === 'ArrowRight', down = e.key === 'ArrowDown' || e.key === 'ArrowLeft';
-  if (!S.sel || !(up || down)) return;
-  e.preventDefault(); setStyle('size', clamp(Math.round(S.sel.size * (up ? 1.05 : 1 / 1.05)), SMIN, SMAX));
-});
-
 /* ---------- touch on the picture ---------- */
 const pts = new Map();
-let moved = false;
+let moved = false, tapSel = false;
 function pos(e) { const r = stage.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H, cx: e.clientX, cy: e.clientY }; }
 function hit(p) {
   for (let i = S.blocks.length - 1; i >= 0; i--) {
@@ -412,11 +517,16 @@ stage.addEventListener('pointerdown', e => {
   if (pts.size === 1) {
     moved = false;
     const b = hit(p);
-    if (b) { if (S.sel !== b) select(b); if (S.mode !== 'text') setMode('text'); S.drag = { kind: 'block', b, p0: p, x0: b.x, y0: b.y, active: false }; }
+    tapSel = !!b && (S.sel === b || hasText().length === 1);
+    if (b) {
+      if (S.sel !== b) { select(b); render(); }
+      if (S.mode !== 'text') setMode('text');
+      S.drag = { kind: 'block', b, p0: p, x0: b.x, y0: b.y, active: false, gx: null, gy: null };
+    }
     else if (S.mode === 'photo' && S.photo) S.drag = { kind: 'photo', p0: p, ox0: S.ox, oy0: S.oy, active: false };
     else S.drag = null;
   } else if (pts.size === 2) {
-    // Two fingers resize and turn the text that is selected. With no text selected they zoom the photo.
+    // Two fingers resize the text that is selected, and turn and move it once it is off the grid. With no text selected they zoom the photo.
     const t = two(); moved = true;
     const b = (S.drag && S.drag.kind === 'block' && S.drag.b) || (S.mode === 'text' && S.sel && S.sel.text.trim() ? S.sel : null);
     if (b) S.drag = { kind: 'pinch', b, t0: t, size0: b.size, rot0: b.rot, x0: b.x, y0: b.y, active: true };
@@ -432,9 +542,9 @@ stage.addEventListener('pointermove', e => {
     if (!d.active) { if (Math.hypot(p.cx - d.p0.cx, p.cy - d.p0.cy) < 6) return; d.active = true; moved = true; }
     const dx = p.x - d.p0.x, dy = p.y - d.p0.y;
     if (d.kind === 'block') {
-      let x = d.x0 + dx, y = d.y0 + dy;
-      d.snapX = Math.abs(x - W / 2) < 16; d.snapY = Math.abs(y - H / 2) < 16;
-      d.b.x = d.snapX ? W / 2 : x; d.b.y = d.snapY ? H / 2 : y;
+      // Moving a text by hand takes it off the grid. It still catches on the guides.
+      if (d.b.place) { d.b.place = null; setAx(d.b); syncUI(); }
+      snapBlock(d, d.x0 + dx, d.y0 + dy);
     } else { S.ox = d.ox0 + dx; S.oy = d.oy0 + dy; clampPhoto(); }
     changed();
   } else if (pts.size >= 2) {
@@ -442,10 +552,13 @@ stage.addEventListener('pointermove', e => {
     if (d.kind === 'pinch') {
       const b = d.b;
       b.size = clamp(Math.round(d.size0 * t.d / d.t0.d), SMIN, SMAX);
-      let r = d.rot0 + (t.a - d.t0.a); r = Math.atan2(Math.sin(r), Math.cos(r));
-      b.rot = Math.abs(r) < 0.06 ? 0 : r;
-      b.x = d.x0 + (t.cx - d.t0.cx); b.y = d.y0 + (t.cy - d.t0.cy);
-      setSizer();
+      if (!b.place) {
+        let r = d.rot0 + (t.a - d.t0.a); r = Math.atan2(Math.sin(r), Math.cos(r));
+        b.rot = Math.abs(r) < 0.06 ? 0 : r;
+        b.x = d.x0 + (t.cx - d.t0.cx); b.y = d.y0 + (t.cy - d.t0.cy);
+        setAx(b);
+      }
+      syncSizer();
     } else {
       const z = clamp(d.z0 * t.d / d.t0.d, 1, Math.max(8, fillZ() * 4)), k = z / d.z0;
       S.z = z;
@@ -459,22 +572,28 @@ function endPointer(e) {
   if (!pts.has(e.pointerId)) return;
   pts.delete(e.pointerId);
   const d = S.drag;
-  if (d && d.kind === 'pinch') { style.size = d.b.size; saveStyle(); }
+  if (d && d.kind === 'pinch') {
+    // A pinch that lands close to one of the fixed sizes settles on it.
+    const near = SIZES.find(s => Math.abs(s[1] - d.b.size) / s[1] < 0.06);
+    if (near && near[1] !== d.b.size) { d.b.size = near[1]; if (!d.b.place) setAx(d.b); changed(); }
+    syncSizer();
+  }
   if (d && (d.kind === 'pinch' || d.kind === 'zoom' || pts.size === 0)) S.drag = null;
   render();
 }
 stage.addEventListener('pointerup', endPointer);
 stage.addEventListener('pointercancel', endPointer);
+// A tap on a text picks it. A tap on the text that is already picked opens the keyboard to edit it.
 stage.addEventListener('click', e => {
   if (moved) { moved = false; return; }
   const b = hit(pos(e));
-  if (b) { select(b); if (S.mode !== 'text') setMode('text'); ta.focus(); }
+  if (b) { if (S.sel !== b) select(b); if (S.mode !== 'text') setMode('text'); if (tapSel) ta.focus(); render(); }
   else if (document.activeElement === ta) ta.blur();
 });
 stage.addEventListener('wheel', e => {
   e.preventDefault();
-  const k = Math.exp(-e.deltaY * 0.002);
-  if (S.mode === 'text' && S.sel && S.sel.text.trim()) setStyle('size', clamp(Math.round(S.sel.size * k), SMIN, SMAX));
+  const k = Math.exp(-e.deltaY * 0.002), b = S.sel;
+  if (S.mode === 'text' && b && b.text.trim()) { b.size = clamp(Math.round(b.size * k), SMIN, SMAX); if (!b.place) setAx(b); syncSizer(); changed(); }
   else if (S.photo) { S.z = clamp(S.z * k, 1, Math.max(8, fillZ() * 4)); clampPhoto(); syncFit(); changed(); }
 }, { passive: false });
 
@@ -493,7 +612,7 @@ async function loadPhoto(file) {
   finally { URL.revokeObjectURL(url); }
 }
 
-/* ---------- fonts (kept on this device only) ---------- */
+/* ---------- fonts (added ones are kept on this device only) ---------- */
 let dbp = null;
 const db = () => dbp || (dbp = new Promise((res, rej) => {
   const r = indexedDB.open('story-type', 1);
@@ -529,45 +648,62 @@ function readFontName(buf) {
     return best;
   } catch { return null; }
 }
+const sortFonts = () => fonts.sort((a, b) => a.rank - b.rank);
+// The same font file, whether it came with the app or was added by hand.
+const twin = (name, bytes) => fonts.find(f => (f.real || f.name) === name && f.bytes === bytes);
 async function addFace(id, data) { const f = new FontFace('ST-' + id, data); await f.load(); document.fonts.add(f); faces.set(id, f); }
+async function loadBuiltins() {
+  const got = await Promise.all(BUILTIN.map(async (f, i) => {
+    try {
+      const r = await fetch(f.file); if (!r.ok) return null;
+      const data = await r.arrayBuffer();
+      await addFace(f.id, data);
+      return { id: f.id, name: f.name, fixed: true, rank: i, bytes: data.byteLength, real: readFontName(data) };
+    } catch { return null; }
+  }));
+  for (const f of got) if (f) fonts.push(f);
+  sortFonts();
+}
 async function addFontFiles(files) {
   let added = 0, failed = 0, lastId = null;
   for (const file of files) {
     try {
       const data = await file.arrayBuffer();
       const name = readFontName(data) || file.name.replace(/\.[^.]+$/, '');
-      const dupe = fonts.find(f => f.name === name && f.bytes === data.byteLength);
+      const dupe = twin(name, data.byteLength);
       if (dupe) { lastId = dupe.id; continue; }
       const id = Math.random().toString(36).slice(2, 10);
       await addFace(id, data);
-      fonts.push({ id, name, bytes: data.byteLength });
+      fonts.push({ id, name, bytes: data.byteLength, rank: userRank++ });
       try { await dbPut({ id, name, bytes: data.byteLength, data, added: Date.now() }); } catch {}
       added++; lastId = id;
     } catch { failed++; }
   }
-  fontsVer++; renderFonts();
+  fontsVer++; sortFonts(); renderFonts();
   if (lastId) setStyle('font', lastId);
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   if (failed && !added) toast(failed > 1 ? 'Those files are not fonts this browser can use.' : 'That file is not a font this browser can use.');
   else if (added) toast(added > 1 ? `${added} fonts added.` : 'Font added.');
+  else if (lastId) toast('That font is already here.');
   const chip = $('fonts').querySelector('[aria-pressed=true]');
   if (chip && chip.scrollIntoView) chip.scrollIntoView({ inline: 'center', block: 'nearest' });
 }
 async function removeFont(id) {
-  const i = fonts.findIndex(f => f.id === id); if (i < 1) return;
+  const i = fonts.findIndex(f => f.id === id); if (i < 0 || fonts[i].fixed) return;
   if (!confirm(`Remove ${fonts[i].name} from this device?`)) return;
   fonts.splice(i, 1);
   const f = faces.get(id); if (f) { document.fonts.delete(f); faces.delete(id); }
   try { await dbDel(id); } catch {}
-  for (const b of S.blocks) if (b.font === id) b.font = 'system';
-  if (style.font === id) { style.font = 'system'; saveStyle(); }
+  for (const b of S.blocks) if (b.font === id) b.font = fonts[0].id;
+  if (style.font === id) { style.font = fonts[0].id; saveStyle(); }
   fontsVer++; renderFonts(); changed();
 }
 function renderFonts() {
   const el = $('fonts'); el.textContent = '';
   for (const f of fonts) {
     const c = document.createElement('button');
-    c.className = 'chip'; c.dataset.font = f.id; c.textContent = f.name; c.style.fontFamily = fam(f.id); c.setAttribute('aria-pressed', 'false');
+    c.className = 'chip'; c.dataset.font = f.id; if (f.fixed) c.dataset.fixed = '1';
+    c.textContent = f.name; c.style.fontFamily = fam(f.id); c.setAttribute('aria-pressed', 'false');
     el.appendChild(c);
   }
   const a = document.createElement('button');
@@ -581,13 +717,13 @@ $('fonts').addEventListener('click', e => {
   if (e.target.closest('#addFont')) return $('fFont').click();
   const c = e.target.closest('[data-font]'); if (c) setStyle('font', c.dataset.font);
 });
-// Press and hold a font to remove it.
+// Press and hold a font you added to remove it.
 $('fonts').addEventListener('pointerdown', e => {
   const c = e.target.closest('[data-font]'); clearTimeout(pressT);
-  if (c && c.dataset.font !== 'system') pressT = setTimeout(() => { swallow = true; removeFont(c.dataset.font); }, 650);
+  if (c && !c.dataset.fixed) pressT = setTimeout(() => { swallow = true; removeFont(c.dataset.font); }, 650);
 });
 for (const ev of ['pointerup', 'pointercancel', 'pointerleave', 'scroll']) $('fonts').addEventListener(ev, () => clearTimeout(pressT));
-$('fonts').addEventListener('contextmenu', e => { const c = e.target.closest('[data-font]'); if (c) { e.preventDefault(); clearTimeout(pressT); if (c.dataset.font !== 'system') removeFont(c.dataset.font); } });
+$('fonts').addEventListener('contextmenu', e => { const c = e.target.closest('[data-font]'); if (c) { e.preventDefault(); clearTimeout(pressT); if (!c.dataset.fixed) removeFont(c.dataset.font); } });
 $('fFont').addEventListener('change', e => { const fs = [...e.target.files]; e.target.value = ''; if (fs.length) addFontFiles(fs); });
 
 /* ---------- getting the picture out ---------- */
@@ -644,18 +780,20 @@ new ResizeObserver(fitStage).observe($('wrap'));
 
 (async function init() {
   renderFonts(); fitStage();
-  try {
-    const rows = (await dbAll()) || [];
-    rows.sort((a, b) => a.added - b.added);
-    for (const r of rows) { try { await addFace(r.id, r.data); fonts.push({ id: r.id, name: r.name, bytes: r.bytes }); } catch {} }
-  } catch {}
-  fontsVer++; renderFonts(); changed();
+  const [, rows] = await Promise.all([loadBuiltins(), dbAll().catch(() => [])]);
+  for (const r of (rows || []).sort((a, b) => a.added - b.added)) {
+    // A font added by hand that now comes with the app is shown once, as the one that comes with the app.
+    const same = twin(r.name, r.bytes);
+    if (same) { if (style.font === r.id) { style.font = same.id; saveStyle(); } for (const b of S.blocks) if (b.font === r.id) b.font = same.id; continue; }
+    try { await addFace(r.id, r.data); fonts.push({ id: r.id, name: r.name, bytes: r.bytes, rank: userRank++ }); } catch {}
+  }
+  fontsVer++; sortFonts(); renderFonts(); changed();
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  if (ios && !navigator.standalone) $('hint').textContent = 'For full screen, add this page to your Home Screen first, then add your fonts there.';
+  if (ios && !navigator.standalone) $('hint').textContent = 'For full screen, add this page to your Home Screen.';
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
 
-window.storyType = { S, fonts, style, getBlob, stickerBlob, layout: b => layout(mctx, b), addFontFiles, loadPhoto };
+window.storyType = { S, fonts, style, SIZES, getBlob, stickerBlob, layout: b => layout(mctx, b), addFontFiles, loadPhoto, setPlace, reflow };
 })();
 </script>
 </body>
