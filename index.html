@@ -728,7 +728,8 @@ function isP3(buf) {
 let heifP = null;
 const loadHeif = () => heifP || (heifP = new Promise((res, rej) => {
   const s = document.createElement('script'); s.src = 'vendor/libheif-bundle.js';
-  s.onload = () => window.libheif ? res(window.libheif) : rej(new Error('decoder'));
+  // The file leaves a maker function behind. Calling it once gives the decoder itself.
+  s.onload = () => { try { const lib = typeof window.libheif === 'function' ? window.libheif() : window.libheif; lib && lib.HeifDecoder ? res(lib) : rej(new Error('decoder')); } catch { rej(new Error('decoder')); } };
   s.onerror = () => rej(new Error('decoder'));
   document.head.appendChild(s);
 }).catch(e => { heifP = null; e.heic = 'none'; throw e; }));

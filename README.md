@@ -4,6 +4,7 @@ Put brand fonts on story-sized photos and videos, in the browser. An internal Gr
 
 - Folio Book, Spectral Light and Spectral Light Italic come with the app. Add any other font file (.ttf, .otf, .woff, .woff2) and it is kept on your device and never uploaded.
 - Take or choose a photo or a video and type. Tap the picture where you want the words, or tap the grid to put them in one of nine places. Texts in the same place stack in a tidy column and line up on their own.
+- iPhone HEIC photos open in every browser. Where the browser cannot read them itself, a decoder is fetched the first time one is opened.
 - Split the picture into two or three stacked panels and mix photos and videos in them. Choosing two or three files together splits it for you.
 - Four fixed sizes: S, M, L and XL. M is the recommended size for reading text.
 - Drag a text to place it by hand. It catches on the margins, the middle and the edges of the other texts.
@@ -16,3 +17,7 @@ One page, no build step, no tracking. Open `index.html` from any web server.
 Spectral is by Production Type, copyright 2017 The Spectral Project Authors, used under the SIL Open Font License 1.1 (https://openfontlicense.org). The files in `fonts/` are unchanged.
 
 Folio Book is a commercial font, copyright Bitstream Inc. It is here for Graedance's own internal use and is not free to copy or reuse.
+
+## Third-party code
+
+`vendor/libheif-bundle.js` is the HEIC decoder from libheif-js 1.23.7, unchanged, under the GNU Lesser General Public License 3.0. See `vendor/README.md`.
