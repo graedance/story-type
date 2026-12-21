@@ -1,0 +1,662 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>Story Type</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Story Type">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{--ink:#f3f2ee;--mute:#8f8e8a;--line:#28282b;--chip:#161618;--inkOn:#0b0b0c}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{height:100%;background:#000}
+body{margin:0;position:fixed;top:0;left:0;right:0;height:100dvh;display:flex;flex-direction:column;background:#000;color:var(--ink);
+  font:15px/1.25 system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;overflow:hidden;overscroll-behavior:none;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+button,input,textarea{font:inherit;color:inherit}
+button{background:none;border:0;padding:0;margin:0;cursor:pointer;touch-action:manipulation}
+button:disabled{opacity:.35;cursor:default}
+[hidden]{display:none!important}
+:focus-visible{outline:2px solid #8ab4ff;outline-offset:2px}
+svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;display:block}
+.vh{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;left:-10px;top:-10px}
+
+#top{flex:none;display:flex;align-items:flex-end;gap:6px;padding:8px 10px}
+#clear{flex:none;width:36px;height:42px;display:grid;place-items:center;color:var(--mute)}
+#done{flex:none;height:42px;padding:0 8px;font-weight:600}
+#text{flex:1;min-width:0;resize:none;border:1px solid var(--line);border-radius:12px;background:var(--chip);padding:9px 12px;
+  font-size:17px;line-height:22px;height:42px;max-height:88px;outline:none;-webkit-user-select:text;user-select:text}
+#text:focus{border-color:#5a5a5e}
+#text::placeholder{color:var(--mute)}
+
+#wrap{flex:1;min-height:0;position:relative;display:flex;align-items:center;justify-content:center}
+#stage{display:block;border-radius:10px;touch-action:none;background:#141414;box-shadow:0 0 0 1px #1c1c1f}
+#sizer{position:absolute;left:2px;top:50%;height:min(46%,260px);width:40px;transform:translateY(-50%);touch-action:none;cursor:ns-resize}
+#sizer::before{content:"";position:absolute;left:50%;top:0;bottom:0;width:3px;margin-left:-1.5px;border-radius:2px;background:rgba(255,255,255,.4);box-shadow:0 0 0 1px rgba(0,0,0,.25)}
+#sizer i{position:absolute;left:50%;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.55)}
+#empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;pointer-events:none;text-align:center;padding:24px}
+#empty>*{pointer-events:auto}
+.big{display:flex;align-items:center;gap:8px;height:48px;padding:0 22px;border-radius:24px;background:var(--ink);color:var(--inkOn);font-weight:600}
+.big.alt{background:rgba(0,0,0,.25);color:var(--ink);box-shadow:inset 0 0 0 1px #4a4a4e}
+#empty p{margin:6px 0 0;color:var(--mute);font-size:13px;line-height:1.4;max-width:230px}
+#toast{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);width:max-content;max-width:86%;padding:9px 14px;border-radius:18px;
+  background:rgba(20,20,22,.94);box-shadow:0 0 0 1px #333;font-size:14px;text-align:center;opacity:0;transition:opacity .2s;pointer-events:none}
+#toast.on{opacity:1}
+
+#panel{flex:none;padding:4px 0 6px}
+.row{display:flex;align-items:center;gap:8px;height:48px;padding:0 10px}
+.scroll{overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.scroll::-webkit-scrollbar{display:none}
+.chip{flex:none;height:36px;padding:0 14px;border-radius:18px;background:var(--chip);box-shadow:inset 0 0 0 1px var(--line);font-size:16px;white-space:nowrap;max-width:220px;overflow:hidden;text-overflow:ellipsis}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--inkOn);box-shadow:none}
+.chip.add{color:var(--mute);font-size:14px}
+.chip.add.first{color:var(--ink);box-shadow:inset 0 0 0 1px #6a6a6e}
+.ico{flex:none;width:40px;height:40px;border-radius:20px;display:grid;place-items:center;background:var(--chip);box-shadow:inset 0 0 0 1px var(--line);font-size:15px;font-weight:600}
+.ico[aria-pressed=true]{background:#2c2c30}
+.sw{flex:none;width:28px;height:28px;border-radius:50%;box-shadow:inset 0 0 0 1px #5a5a5e;display:block;position:relative;overflow:hidden;margin:0 2px}
+.sw[aria-pressed=true],.sw.on{outline:2px solid var(--ink);outline-offset:2px}
+.sw.any{background:conic-gradient(#e8d9c2,#c9a27a,#7b8a6f,#6f8296,#b9a3c4,#e8d9c2)}
+.sw input{position:absolute;inset:0;width:100%;height:100%;opacity:0;border:0;padding:0;cursor:pointer}
+.sl{flex:1;min-width:64px;display:flex;flex-direction:column;gap:1px;padding-left:4px}
+.sl span{font-size:11px;color:var(--mute)}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:24px;background:none;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:3px;border-radius:2px;background:#3a3a3e}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;margin-top:-8.5px;border-radius:50%;background:var(--ink);border:0}
+input[type=range]::-moz-range-track{height:3px;border-radius:2px;background:#3a3a3e}
+input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--ink);border:0}
+.seg{flex:none;display:flex;background:var(--chip);border-radius:20px;padding:3px;box-shadow:inset 0 0 0 1px var(--line)}
+.seg button{height:34px;padding:0 12px;border-radius:17px;color:var(--mute);font-size:14px;font-weight:600}
+.seg button[aria-pressed=true]{background:#2c2c30;color:var(--ink)}
+.sp{flex:1;min-width:0}
+.btn{flex:none;display:flex;align-items:center;gap:6px;height:40px;padding:0 13px;border-radius:20px;font-size:14px;font-weight:600;box-shadow:inset 0 0 0 1px #4a4a4e;white-space:nowrap}
+.btn.primary{background:var(--ink);color:var(--inkOn);box-shadow:none;padding:0 18px}
+</style>
+</head>
+<body>
+<header id="top">
+  <button id="clear" aria-label="Clear this text" style="visibility:hidden"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <textarea id="text" rows="1" placeholder="Type your text" aria-label="Story text" autocomplete="off" spellcheck="true"></textarea>
+  <button id="done" style="visibility:hidden">Done</button>
+</header>
+
+<main id="wrap">
+  <canvas id="stage" aria-label="Story preview"></canvas>
+  <div id="sizer" role="slider" tabindex="0" aria-label="Text size" aria-orientation="vertical" hidden><i></i></div>
+  <div id="empty">
+    <button class="big" id="eCam"><svg viewBox="0 0 24 24"><path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.2"/></svg>Camera</button>
+    <button class="big alt" id="eLib"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 16l4.5-4.5 3.5 3.5 2.5-2.5L20 17"/></svg>Library</button>
+    <p id="hint">Or start typing for a plain background.</p>
+  </div>
+  <div id="toast" role="status" aria-live="polite"></div>
+</main>
+
+<section id="panel">
+  <div id="pText">
+    <div class="row scroll" id="fonts"></div>
+    <div class="row">
+      <button class="ico" id="case" aria-label="All capitals" aria-pressed="false">Aa</button>
+      <button class="ico" id="align" aria-label="Alignment"></button>
+      <button class="sw" data-c="#ffffff" style="background:#fff" aria-label="White text"></button>
+      <button class="sw" data-c="#111111" style="background:#111" aria-label="Black text"></button>
+      <label class="sw any" id="anyC"><input type="color" id="color" value="#e8d9c2" aria-label="Pick a text colour"></label>
+      <label class="sl"><span>Spacing</span><input type="range" id="track" min="-40" max="400" step="5" value="0"></label>
+    </div>
+  </div>
+  <div id="pPhoto" hidden>
+    <div class="row">
+      <button class="btn" id="cam"><svg viewBox="0 0 24 24"><path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.2"/></svg>Camera</button>
+      <button class="btn" id="lib"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 16l4.5-4.5 3.5 3.5 2.5-2.5L20 17"/></svg>Library</button>
+      <span class="sp"></span>
+      <button class="btn" id="noPhoto" hidden>Remove</button>
+    </div>
+    <div class="row">
+      <div class="seg" id="fit"><button data-fit="fill">Fill</button><button data-fit="fit">Fit</button></div>
+      <label class="sw any" id="bgC"><input type="color" id="bg" value="#141414" aria-label="Background colour"></label>
+      <label class="sl"><span>Dim photo</span><input type="range" id="dim" min="0" max="60" step="1" value="0"></label>
+    </div>
+  </div>
+  <div class="row">
+    <div class="seg" id="mode"><button data-mode="text" aria-pressed="true">Text</button><button data-mode="photo" aria-pressed="false">Photo</button></div>
+    <button class="ico" id="add" aria-label="Add another text"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+    <span class="sp"></span>
+    <button class="btn" id="copy" disabled>Copy text</button>
+    <button class="btn primary" id="share">Share</button>
+  </div>
+</section>
+
+<input class="vh" type="file" id="fCam" accept="image/*" capture="environment" tabindex="-1" aria-hidden="true">
+<input class="vh" type="file" id="fLib" accept="image/*" tabindex="-1" aria-hidden="true">
+<input class="vh" type="file" id="fFont" accept=".ttf,.otf,.woff,.woff2" multiple tabindex="-1" aria-hidden="true">
+
+<script>
+(() => {
+'use strict';
+// The story frame is 1080 x 1920. Everything is positioned in those pixels and the preview is just a scaled view.
+const W = 1080, H = 1920, MARGIN = 60, SMIN = 28, SMAX = 460;
+// Rough areas Instagram covers with its own header and reply bar.
+const SAFE_T = 250, SAFE_B = 340;
+const SYS = 'system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif';
+const $ = id => document.getElementById(id);
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const stage = $('stage'), sctx = stage.getContext('2d'), ta = $('text'), sizer = $('sizer');
+const mctx = document.createElement('canvas').getContext('2d');
+
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+};
+// The last style used. New text starts from it, so a returning user only has to type.
+const style = Object.assign({ font: 'system', size: 96, color: '#ffffff', align: 'center', track: 0, upper: false }, store.get('st.style', {}));
+const saveStyle = () => store.set('st.style', style);
+
+const S = { photo: null, pw: 0, ph: 0, z: 1, ox: 0, oy: 0, dim: 0, bg: '#141414', blocks: [], sel: null, mode: 'text', drag: null };
+const fonts = [{ id: 'system', name: 'System' }];
+const faces = new Map();
+let fontsVer = 0, uid = 0;
+
+/* ---------- text layout and drawing ---------- */
+const segm = window.Intl && Intl.Segmenter ? new Intl.Segmenter(undefined, { granularity: 'grapheme' }) : null;
+const graphemes = s => segm ? Array.from(segm.segment(s), x => x.segment) : Array.from(s);
+const fam = id => id !== 'system' && fonts.some(f => f.id === id) ? `"ST-${id}",${SYS}` : SYS;
+const fontCSS = b => `${b.size}px ${fam(b.font)}`;
+
+function wrapPara(p, max, meas) {
+  const out = []; let line = '';
+  for (const word of p.split(' ')) {
+    const next = line ? line + ' ' + word : word;
+    if (meas(next) <= max) { line = next; continue; }
+    if (line) { out.push(line); line = ''; }
+    if (meas(word) <= max) { line = word; continue; }
+    let part = '';
+    for (const g of graphemes(word)) { if (part && meas(part + g) > max) { out.push(part); part = g; } else part += g; }
+    line = part;
+  }
+  out.push(line);
+  return out;
+}
+
+function layout(ctx, b) {
+  const key = [b.text, b.font, b.size, b.track, b.upper, fontsVer].join('\u0001');
+  if (b._k === key) return b._l;
+  const prev = ctx.font; ctx.font = fontCSS(b);
+  const track = b.size * b.track / 1000, max = W - MARGIN * 2;
+  const raw = (b.upper ? b.text.toLocaleUpperCase() : b.text).replace(/\r/g, '').replace(/\s+$/, '');
+  const meas = s => {
+    if (!s) return 0;
+    if (!track) return ctx.measureText(s).width;
+    const g = graphemes(s); let w = 0;
+    for (const c of g) w += ctx.measureText(c).width;
+    return w + track * (g.length - 1);
+  };
+  const lines = [];
+  if (raw.trim()) for (const para of raw.split('\n')) for (const s of wrapPara(para, max, meas))
+    lines.push({ s, w: meas(s), gl: track ? graphemes(s).map(c => ({ c, w: ctx.measureText(c).width })) : null });
+  const m = ctx.measureText('Hg');
+  let asc = m.fontBoundingBoxAscent, desc = m.fontBoundingBoxDescent;
+  if (!(asc > 0)) { asc = b.size * 0.8; desc = b.size * 0.2; }
+  const lh = b.size * 1.2;
+  const L = { lines, track, lh, w: Math.max(1, ...lines.map(l => l.w)), h: lines.length * lh, base: (lh - (asc + desc)) / 2 + asc };
+  ctx.font = prev; b._k = key; b._l = L;
+  return L;
+}
+
+function drawBlock(ctx, b) {
+  const L = layout(ctx, b);
+  if (!L.lines.length) return;
+  ctx.save();
+  ctx.translate(b.x, b.y); ctx.rotate(b.rot);
+  ctx.font = fontCSS(b); ctx.fillStyle = b.color; ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
+  let y = -L.h / 2 + L.base;
+  for (const ln of L.lines) {
+    let x = b.align === 'left' ? -L.w / 2 : b.align === 'right' ? L.w / 2 - ln.w : -ln.w / 2;
+    if (!ln.gl) ctx.fillText(ln.s, x, y);
+    else for (const g of ln.gl) { ctx.fillText(g.c, x, y); x += g.w + L.track; }
+    y += L.lh;
+  }
+  ctx.restore();
+}
+
+/* ---------- photo placement ---------- */
+const fitScale = () => Math.min(W / S.pw, H / S.ph);
+const fillZ = () => Math.max(W / S.pw, H / S.ph) / fitScale();
+function photoRect() { const s = fitScale() * S.z, w = S.pw * s, h = S.ph * s; return { x: (W - w) / 2 + S.ox, y: (H - h) / 2 + S.oy, w, h }; }
+function clampPhoto() {
+  const s = fitScale() * S.z, mx = Math.max(0, (S.pw * s - W) / 2), my = Math.max(0, (S.ph * s - H) / 2);
+  S.ox = clamp(S.ox, -mx, mx); S.oy = clamp(S.oy, -my, my);
+}
+
+function draw(ctx, k, ui) {
+  ctx.save();
+  ctx.setTransform(k, 0, 0, k, 0, 0);
+  ctx.fillStyle = S.bg; ctx.fillRect(0, 0, W, H);
+  if (S.photo) {
+    const r = photoRect();
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(S.photo, r.x, r.y, r.w, r.h);
+    if (S.dim > 0) { ctx.fillStyle = `rgba(0,0,0,${S.dim / 100})`; ctx.fillRect(r.x, r.y, r.w, r.h); }
+  }
+  for (const b of S.blocks) drawBlock(ctx, b);
+  if (ui) drawGuides(ctx);
+  ctx.restore();
+}
+
+// Shown only while a text block is being moved, never in the exported picture.
+function drawGuides(ctx) {
+  const d = S.drag;
+  if (!d || !d.active || !d.b) return;
+  ctx.fillStyle = 'rgba(0,0,0,.3)';
+  ctx.fillRect(0, 0, W, SAFE_T); ctx.fillRect(0, H - SAFE_B, W, SAFE_B);
+  ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,255,255,.6)';
+  ctx.setLineDash([16, 14]); ctx.beginPath();
+  ctx.moveTo(0, SAFE_T); ctx.lineTo(W, SAFE_T); ctx.moveTo(0, H - SAFE_B); ctx.lineTo(W, H - SAFE_B); ctx.stroke();
+  ctx.setLineDash([]); ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.beginPath();
+  if (d.snapX) { ctx.moveTo(W / 2, 0); ctx.lineTo(W / 2, H); }
+  if (d.snapY) { ctx.moveTo(0, H / 2); ctx.lineTo(W, H / 2); }
+  ctx.stroke();
+}
+
+/* ---------- rendering ---------- */
+let raf = 0, blobP = null, blobT = 0;
+function render() { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; draw(sctx, stage.width / W, true); }); }
+function renderBlob() {
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  draw(c.getContext('2d'), 1, false);
+  return new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('encode')), 'image/jpeg', 0.95));
+}
+// The finished picture is made ahead of time so Share can open straight from the tap.
+function changed() { blobP = null; clearTimeout(blobT); blobT = setTimeout(() => { if (!blobP) blobP = renderBlob(); }, 500); render(); }
+const getBlob = () => blobP || (blobP = renderBlob());
+
+function fitStage() {
+  const r = $('wrap').getBoundingClientRect(), pad = 6;
+  let h = r.height - pad * 2, w = h * 9 / 16;
+  if (w > r.width - pad * 2) w = r.width - pad * 2;
+  w = Math.max(90, Math.floor(w)); h = Math.round(w * 16 / 9);
+  const dpr = Math.min(3, window.devicePixelRatio || 1), cw = Math.round(w * dpr), ch = Math.round(h * dpr);
+  stage.style.width = w + 'px'; stage.style.height = h + 'px';
+  if (stage.width !== cw || stage.height !== ch) { stage.width = cw; stage.height = ch; }
+  render();
+}
+
+/* ---------- blocks ---------- */
+function newBlock() {
+  const b = { id: ++uid, text: '', font: style.font, size: style.size, color: style.color, align: style.align, track: style.track, upper: style.upper, x: W / 2, y: H / 2, rot: 0 };
+  const last = S.blocks[S.blocks.length - 1];
+  if (last) b.y = Math.min(H - SAFE_B - 80, last.y + layout(mctx, last).h / 2 + b.size * 1.1);
+  S.blocks.push(b);
+  return b;
+}
+function select(b) {
+  if (S.sel && S.sel !== b && !S.sel.text.trim()) S.blocks = S.blocks.filter(x => x !== S.sel);
+  S.sel = b; syncUI();
+  return b;
+}
+const cur = () => S.sel || select(newBlock());
+function setStyle(k, v) { if (S.sel) S.sel[k] = v; style[k] = v; saveStyle(); syncUI(); changed(); }
+
+/* ---------- controls ---------- */
+const ALIGN = { left: [[4, 20], [4, 13], [4, 17]], center: [[4, 20], [7.5, 16.5], [5.5, 18.5]], right: [[4, 20], [11, 20], [7, 20]] };
+const alignIcon = a => `<svg viewBox="0 0 24 24">${ALIGN[a].map((l, i) => `<path d="M${l[0]} ${7 + i * 5}H${l[1]}"/>`).join('')}</svg>`;
+function grow() { ta.style.height = '42px'; ta.style.height = clamp(ta.scrollHeight + 2, 42, 88) + 'px'; }
+function setSizer() {
+  const b = S.sel; if (!b) return;
+  const t = clamp(Math.log(b.size / SMIN) / Math.log(SMAX / SMIN), 0, 1);
+  sizer.firstElementChild.style.top = (1 - t) * 100 + '%';
+  sizer.setAttribute('aria-valuemin', SMIN); sizer.setAttribute('aria-valuemax', SMAX); sizer.setAttribute('aria-valuenow', Math.round(b.size));
+}
+function syncFit() {
+  const f = S.photo ? fillZ() : 0;
+  for (const x of $('fit').children) {
+    const on = !!S.photo && (x.dataset.fit === 'fill' ? Math.abs(S.z - f) < 0.005 : Math.abs(S.z - 1) < 0.005 && f > 1.005);
+    x.setAttribute('aria-pressed', String(on)); x.disabled = !S.photo;
+  }
+}
+function syncUI() {
+  const b = S.sel, st = b || style, has = !!(b && b.text.trim());
+  if (ta.value !== (b ? b.text : '')) ta.value = b ? b.text : '';
+  grow();
+  $('clear').style.visibility = b && b.text ? 'visible' : 'hidden';
+  const known = fonts.some(f => f.id === st.font);
+  for (const c of $('fonts').querySelectorAll('[data-font]')) c.setAttribute('aria-pressed', String(c.dataset.font === (known ? st.font : 'system')));
+  const cs = $('case'); cs.textContent = st.upper ? 'AA' : 'Aa'; cs.setAttribute('aria-pressed', String(st.upper));
+  const al = $('align'); al.innerHTML = alignIcon(st.align); al.setAttribute('aria-label', 'Alignment: ' + ({ left: 'left', center: 'centre', right: 'right' })[st.align]);
+  let fixed = false;
+  for (const s of document.querySelectorAll('#pText .sw[data-c]')) { const on = s.dataset.c === st.color; fixed = fixed || on; s.setAttribute('aria-pressed', String(on)); }
+  const any = $('anyC'); any.classList.toggle('on', !fixed); any.style.background = fixed ? '' : st.color;
+  if (!fixed) $('color').value = st.color;
+  $('track').value = st.track;
+  sizer.hidden = !(has && S.mode === 'text'); setSizer();
+  $('copy').disabled = !has;
+  $('empty').hidden = !!S.photo || S.blocks.some(x => x.text.trim());
+  $('noPhoto').hidden = !S.photo;
+  $('bgC').style.background = S.bg;
+  syncFit();
+}
+function setMode(m) {
+  S.mode = m; $('pText').hidden = m !== 'text'; $('pPhoto').hidden = m !== 'photo';
+  for (const x of $('mode').children) x.setAttribute('aria-pressed', String(x.dataset.mode === m));
+  syncUI(); render();
+}
+let toastT = 0;
+function toast(msg, ms = 2800) { const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), ms); }
+
+// The block takes its text before it is selected, so selecting it never resets the field mid-typing.
+ta.addEventListener('input', () => {
+  let b = S.sel;
+  if (b) { b.text = ta.value; syncUI(); }
+  else { b = newBlock(); b.text = ta.value; select(b); }
+  changed();
+});
+ta.addEventListener('focus', () => { $('done').style.visibility = 'visible'; cur(); if (S.mode !== 'text') setMode('text'); });
+ta.addEventListener('blur', () => { $('done').style.visibility = 'hidden'; });
+$('done').addEventListener('click', () => ta.blur());
+$('clear').addEventListener('click', () => {
+  if (S.sel) S.blocks = S.blocks.filter(x => x !== S.sel);
+  S.sel = null; ta.value = ''; syncUI(); changed();
+});
+$('case').addEventListener('click', () => setStyle('upper', !(S.sel || style).upper));
+$('align').addEventListener('click', () => { const o = ['center', 'left', 'right'], a = (S.sel || style).align; setStyle('align', o[(o.indexOf(a) + 1) % 3]); });
+for (const s of document.querySelectorAll('#pText .sw[data-c]')) s.addEventListener('click', () => setStyle('color', s.dataset.c));
+$('color').addEventListener('input', e => setStyle('color', e.target.value));
+$('track').addEventListener('input', e => setStyle('track', +e.target.value));
+$('mode').addEventListener('click', e => { const t = e.target.closest('[data-mode]'); if (t) setMode(t.dataset.mode); });
+$('add').addEventListener('click', () => { if (!S.sel || S.sel.text.trim()) select(newBlock()); setMode('text'); ta.focus(); });
+$('fit').addEventListener('click', e => { const t = e.target.closest('[data-fit]'); if (!t || !S.photo) return; S.z = t.dataset.fit === 'fill' ? fillZ() : 1; S.ox = S.oy = 0; syncFit(); changed(); });
+$('bg').addEventListener('input', e => { S.bg = e.target.value; syncUI(); changed(); });
+$('dim').addEventListener('input', e => { S.dim = +e.target.value; changed(); });
+$('noPhoto').addEventListener('click', () => { S.photo = null; syncUI(); changed(); });
+for (const [btn, input] of [['eCam', 'fCam'], ['cam', 'fCam'], ['eLib', 'fLib'], ['lib', 'fLib']]) $(btn).addEventListener('click', () => $(input).click());
+for (const id of ['fCam', 'fLib']) $(id).addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) loadPhoto(f); });
+
+// Size slider on the left edge of the picture, as in Instagram. The scale is logarithmic so small sizes get fine control.
+function sizerMove(e) {
+  const b = S.sel; if (!b) return;
+  const r = sizer.getBoundingClientRect(), t = clamp(1 - (e.clientY - r.top) / r.height, 0, 1);
+  b.size = Math.round(SMIN * Math.pow(SMAX / SMIN, t)); setSizer(); changed();
+}
+sizer.addEventListener('pointerdown', e => { sizer.setPointerCapture(e.pointerId); sizer.dataset.on = '1'; sizerMove(e); });
+sizer.addEventListener('pointermove', e => { if (sizer.dataset.on) sizerMove(e); });
+for (const ev of ['pointerup', 'pointercancel']) sizer.addEventListener(ev, () => { if (!sizer.dataset.on) return; delete sizer.dataset.on; if (S.sel) setStyle('size', S.sel.size); });
+sizer.addEventListener('keydown', e => {
+  const up = e.key === 'ArrowUp' || e.key === 'ArrowRight', down = e.key === 'ArrowDown' || e.key === 'ArrowLeft';
+  if (!S.sel || !(up || down)) return;
+  e.preventDefault(); setStyle('size', clamp(Math.round(S.sel.size * (up ? 1.05 : 1 / 1.05)), SMIN, SMAX));
+});
+
+/* ---------- touch on the picture ---------- */
+const pts = new Map();
+let moved = false;
+function pos(e) { const r = stage.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H, cx: e.clientX, cy: e.clientY }; }
+function hit(p) {
+  for (let i = S.blocks.length - 1; i >= 0; i--) {
+    const b = S.blocks[i]; if (!b.text.trim()) continue;
+    const L = layout(mctx, b), dx = p.x - b.x, dy = p.y - b.y, c = Math.cos(-b.rot), s = Math.sin(-b.rot);
+    if (Math.abs(dx * c - dy * s) <= L.w / 2 + 30 && Math.abs(dx * s + dy * c) <= L.h / 2 + 30) return b;
+  }
+  return null;
+}
+function two() { const [a, b] = [...pts.values()]; return { d: Math.hypot(b.x - a.x, b.y - a.y) || 1, a: Math.atan2(b.y - a.y, b.x - a.x), cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2 }; }
+
+stage.addEventListener('pointerdown', e => {
+  if (e.pointerType === 'mouse' && e.button !== 0) return;
+  try { stage.setPointerCapture(e.pointerId); } catch {}
+  const p = pos(e); pts.set(e.pointerId, p);
+  if (pts.size === 1) {
+    moved = false;
+    const b = hit(p);
+    if (b) { if (S.sel !== b) select(b); if (S.mode !== 'text') setMode('text'); S.drag = { kind: 'block', b, p0: p, x0: b.x, y0: b.y, active: false }; }
+    else if (S.mode === 'photo' && S.photo) S.drag = { kind: 'photo', p0: p, ox0: S.ox, oy0: S.oy, active: false };
+    else S.drag = null;
+  } else if (pts.size === 2) {
+    // Two fingers resize and turn the text that is selected. With no text selected they zoom the photo.
+    const t = two(); moved = true;
+    const b = (S.drag && S.drag.kind === 'block' && S.drag.b) || (S.mode === 'text' && S.sel && S.sel.text.trim() ? S.sel : null);
+    if (b) S.drag = { kind: 'pinch', b, t0: t, size0: b.size, rot0: b.rot, x0: b.x, y0: b.y, active: true };
+    else if (S.photo) S.drag = { kind: 'zoom', t0: t, z0: S.z, ox0: S.ox, oy0: S.oy, active: true };
+    else S.drag = null;
+  }
+});
+stage.addEventListener('pointermove', e => {
+  if (!pts.has(e.pointerId)) return;
+  const p = pos(e); pts.set(e.pointerId, p);
+  const d = S.drag; if (!d) return;
+  if (d.kind === 'block' || d.kind === 'photo') {
+    if (!d.active) { if (Math.hypot(p.cx - d.p0.cx, p.cy - d.p0.cy) < 6) return; d.active = true; moved = true; }
+    const dx = p.x - d.p0.x, dy = p.y - d.p0.y;
+    if (d.kind === 'block') {
+      let x = d.x0 + dx, y = d.y0 + dy;
+      d.snapX = Math.abs(x - W / 2) < 16; d.snapY = Math.abs(y - H / 2) < 16;
+      d.b.x = d.snapX ? W / 2 : x; d.b.y = d.snapY ? H / 2 : y;
+    } else { S.ox = d.ox0 + dx; S.oy = d.oy0 + dy; clampPhoto(); }
+    changed();
+  } else if (pts.size >= 2) {
+    const t = two();
+    if (d.kind === 'pinch') {
+      const b = d.b;
+      b.size = clamp(Math.round(d.size0 * t.d / d.t0.d), SMIN, SMAX);
+      let r = d.rot0 + (t.a - d.t0.a); r = Math.atan2(Math.sin(r), Math.cos(r));
+      b.rot = Math.abs(r) < 0.06 ? 0 : r;
+      b.x = d.x0 + (t.cx - d.t0.cx); b.y = d.y0 + (t.cy - d.t0.cy);
+      setSizer();
+    } else {
+      const z = clamp(d.z0 * t.d / d.t0.d, 1, Math.max(8, fillZ() * 4)), k = z / d.z0;
+      S.z = z;
+      S.ox = t.cx - W / 2 - (d.t0.cx - W / 2 - d.ox0) * k; S.oy = t.cy - H / 2 - (d.t0.cy - H / 2 - d.oy0) * k;
+      clampPhoto(); syncFit();
+    }
+    changed();
+  }
+});
+function endPointer(e) {
+  if (!pts.has(e.pointerId)) return;
+  pts.delete(e.pointerId);
+  const d = S.drag;
+  if (d && d.kind === 'pinch') { style.size = d.b.size; saveStyle(); }
+  if (d && (d.kind === 'pinch' || d.kind === 'zoom' || pts.size === 0)) S.drag = null;
+  render();
+}
+stage.addEventListener('pointerup', endPointer);
+stage.addEventListener('pointercancel', endPointer);
+stage.addEventListener('click', e => {
+  if (moved) { moved = false; return; }
+  const b = hit(pos(e));
+  if (b) { select(b); if (S.mode !== 'text') setMode('text'); ta.focus(); }
+  else if (document.activeElement === ta) ta.blur();
+});
+stage.addEventListener('wheel', e => {
+  e.preventDefault();
+  const k = Math.exp(-e.deltaY * 0.002);
+  if (S.mode === 'text' && S.sel && S.sel.text.trim()) setStyle('size', clamp(Math.round(S.sel.size * k), SMIN, SMAX));
+  else if (S.photo) { S.z = clamp(S.z * k, 1, Math.max(8, fillZ() * 4)); clampPhoto(); syncFit(); changed(); }
+}, { passive: false });
+
+/* ---------- photo ---------- */
+async function loadPhoto(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image(); img.src = url; await img.decode();
+    // Phone photos can be 48 megapixels. Keep a copy that is plenty for a 1080 x 1920 story and let the original go.
+    const s = Math.min(1, 2880 / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * s); c.height = Math.round(img.naturalHeight * s);
+    const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(img, 0, 0, c.width, c.height);
+    S.photo = c; S.pw = c.width; S.ph = c.height; S.z = fillZ(); S.ox = S.oy = 0;
+    syncUI(); changed();
+  } catch { toast('That photo could not be opened.'); }
+  finally { URL.revokeObjectURL(url); }
+}
+
+/* ---------- fonts (kept on this device only) ---------- */
+let dbp = null;
+const db = () => dbp || (dbp = new Promise((res, rej) => {
+  const r = indexedDB.open('story-type', 1);
+  r.onupgradeneeded = () => r.result.createObjectStore('fonts', { keyPath: 'id' });
+  r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+}));
+const tx = (mode, fn) => db().then(d => new Promise((res, rej) => {
+  const t = d.transaction('fonts', mode), q = fn(t.objectStore('fonts'));
+  t.oncomplete = () => res(q && q.result); t.onerror = t.onabort = () => rej(t.error);
+}));
+const dbAll = () => tx('readonly', s => s.getAll()), dbPut = v => tx('readwrite', s => s.put(v)), dbDel = id => tx('readwrite', s => s.delete(id));
+
+// Reads the font's own display name from a .ttf or .otf. Other formats fall back to the file name.
+function readFontName(buf) {
+  try {
+    const d = new DataView(buf), tag = d.getUint32(0);
+    if (tag !== 0x00010000 && tag !== 0x4F54544F && tag !== 0x74727565) return null;
+    const n = d.getUint16(4); let off = 0;
+    for (let i = 0; i < n; i++) { const p = 12 + i * 16; if (d.getUint32(p) === 0x6E616D65) { off = d.getUint32(p + 8); break; } }
+    if (!off) return null;
+    const count = d.getUint16(off + 2), strings = off + d.getUint16(off + 4);
+    let best = null, score = -1;
+    for (let i = 0; i < count; i++) {
+      const r = off + 6 + i * 12, pid = d.getUint16(r), lang = d.getUint16(r + 4), nid = d.getUint16(r + 6), len = d.getUint16(r + 8), o = strings + d.getUint16(r + 10);
+      if (nid !== 4 && nid !== 1) continue;
+      const sc = (nid === 4 ? 10 : 0) + (pid === 3 ? (lang === 0x409 ? 5 : 3) : pid === 0 ? 2 : 1);
+      if (sc <= score) continue;
+      let str = '';
+      if (pid === 1) for (let j = 0; j < len; j++) str += String.fromCharCode(d.getUint8(o + j));
+      else for (let j = 0; j + 1 < len; j += 2) str += String.fromCharCode(d.getUint16(o + j));
+      if (str.trim()) { best = str.trim(); score = sc; }
+    }
+    return best;
+  } catch { return null; }
+}
+async function addFace(id, data) { const f = new FontFace('ST-' + id, data); await f.load(); document.fonts.add(f); faces.set(id, f); }
+async function addFontFiles(files) {
+  let added = 0, failed = 0, lastId = null;
+  for (const file of files) {
+    try {
+      const data = await file.arrayBuffer();
+      const name = readFontName(data) || file.name.replace(/\.[^.]+$/, '');
+      const dupe = fonts.find(f => f.name === name && f.bytes === data.byteLength);
+      if (dupe) { lastId = dupe.id; continue; }
+      const id = Math.random().toString(36).slice(2, 10);
+      await addFace(id, data);
+      fonts.push({ id, name, bytes: data.byteLength });
+      try { await dbPut({ id, name, bytes: data.byteLength, data, added: Date.now() }); } catch {}
+      added++; lastId = id;
+    } catch { failed++; }
+  }
+  fontsVer++; renderFonts();
+  if (lastId) setStyle('font', lastId);
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  if (failed && !added) toast(failed > 1 ? 'Those files are not fonts this browser can use.' : 'That file is not a font this browser can use.');
+  else if (added) toast(added > 1 ? `${added} fonts added.` : 'Font added.');
+  const chip = $('fonts').querySelector('[aria-pressed=true]');
+  if (chip && chip.scrollIntoView) chip.scrollIntoView({ inline: 'center', block: 'nearest' });
+}
+async function removeFont(id) {
+  const i = fonts.findIndex(f => f.id === id); if (i < 1) return;
+  if (!confirm(`Remove ${fonts[i].name} from this device?`)) return;
+  fonts.splice(i, 1);
+  const f = faces.get(id); if (f) { document.fonts.delete(f); faces.delete(id); }
+  try { await dbDel(id); } catch {}
+  for (const b of S.blocks) if (b.font === id) b.font = 'system';
+  if (style.font === id) { style.font = 'system'; saveStyle(); }
+  fontsVer++; renderFonts(); changed();
+}
+function renderFonts() {
+  const el = $('fonts'); el.textContent = '';
+  for (const f of fonts) {
+    const c = document.createElement('button');
+    c.className = 'chip'; c.dataset.font = f.id; c.textContent = f.name; c.style.fontFamily = fam(f.id); c.setAttribute('aria-pressed', 'false');
+    el.appendChild(c);
+  }
+  const a = document.createElement('button');
+  a.className = 'chip add' + (fonts.length > 1 ? '' : ' first'); a.id = 'addFont'; a.textContent = fonts.length > 1 ? '+ Add fonts' : '+ Add your fonts';
+  el.appendChild(a);
+  syncUI();
+}
+let pressT = 0, swallow = false;
+$('fonts').addEventListener('click', e => {
+  if (swallow) { swallow = false; return; }
+  if (e.target.closest('#addFont')) return $('fFont').click();
+  const c = e.target.closest('[data-font]'); if (c) setStyle('font', c.dataset.font);
+});
+// Press and hold a font to remove it.
+$('fonts').addEventListener('pointerdown', e => {
+  const c = e.target.closest('[data-font]'); clearTimeout(pressT);
+  if (c && c.dataset.font !== 'system') pressT = setTimeout(() => { swallow = true; removeFont(c.dataset.font); }, 650);
+});
+for (const ev of ['pointerup', 'pointercancel', 'pointerleave', 'scroll']) $('fonts').addEventListener(ev, () => clearTimeout(pressT));
+$('fonts').addEventListener('contextmenu', e => { const c = e.target.closest('[data-font]'); if (c) { e.preventDefault(); clearTimeout(pressT); if (c.dataset.font !== 'system') removeFont(c.dataset.font); } });
+$('fFont').addEventListener('change', e => { const fs = [...e.target.files]; e.target.value = ''; if (fs.length) addFontFiles(fs); });
+
+/* ---------- getting the picture out ---------- */
+const canShareFiles = (() => { try { return !!(navigator.canShare && navigator.canShare({ files: [new File([''], 'a.jpg', { type: 'image/jpeg' })] })); } catch { return false; } })();
+const stamp = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`; };
+function download(blob, name) {
+  const url = URL.createObjectURL(blob), a = document.createElement('a');
+  a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+async function share() {
+  let blob;
+  try { blob = await getBlob(); } catch { return toast('The picture could not be made. Try again.'); }
+  const name = `story-${stamp()}.jpg`;
+  if (!canShareFiles) { download(blob, name); return toast('Saved to your downloads.'); }
+  try { await navigator.share({ files: [new File([blob], name, { type: 'image/jpeg' })] }); }
+  catch (e) { if (e && e.name !== 'AbortError') { download(blob, name); toast('Sharing did not open, so a copy was saved instead.'); } }
+}
+// The selected text alone on a clear background, for pasting into Instagram as a sticker that can still be moved.
+function stickerBlob(b) {
+  const L = layout(mctx, b), pad = Math.ceil(b.size * 0.3), w = L.w + pad * 2, h = L.h + pad * 2, k = clamp(1000 / w, 1, 4);
+  const c = document.createElement('canvas'); c.width = Math.ceil(w * k); c.height = Math.ceil(h * k);
+  const x = c.getContext('2d'); x.setTransform(k, 0, 0, k, 0, 0);
+  drawBlock(x, Object.assign({}, b, { x: w / 2, y: h / 2, rot: 0 }));
+  return new Promise((res, rej) => c.toBlob(v => v ? res(v) : rej(new Error('encode')), 'image/png'));
+}
+async function copyText() {
+  const b = S.sel;
+  if (!b || !b.text.trim()) return toast('Type some text first.');
+  if (!navigator.clipboard || !window.ClipboardItem) return toast('This browser cannot copy pictures.');
+  const p = stickerBlob(b);
+  try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': p })]); }
+  catch {
+    try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': await p })]); }
+    catch { return toast('Copying was blocked by the browser.'); }
+  }
+  toast('Text copied. Paste it into your Instagram story.');
+}
+$('share').textContent = canShareFiles ? 'Share' : 'Save';
+$('share').addEventListener('click', share);
+$('copy').addEventListener('click', copyText);
+
+/* ---------- desktop extras, housekeeping ---------- */
+addEventListener('dragover', e => e.preventDefault());
+addEventListener('drop', e => {
+  e.preventDefault();
+  const fs = [...e.dataTransfer.files], fnts = fs.filter(f => /\.(ttf|otf|woff2?)$/i.test(f.name)), img = fs.find(f => f.type.startsWith('image/'));
+  if (fnts.length) addFontFiles(fnts);
+  if (img) loadPhoto(img);
+});
+document.addEventListener('gesturestart', e => e.preventDefault());
+addEventListener('scroll', () => { if (scrollY) scrollTo(0, 0); });
+new ResizeObserver(fitStage).observe($('wrap'));
+
+(async function init() {
+  renderFonts(); fitStage();
+  try {
+    const rows = (await dbAll()) || [];
+    rows.sort((a, b) => a.added - b.added);
+    for (const r of rows) { try { await addFace(r.id, r.data); fonts.push({ id: r.id, name: r.name, bytes: r.bytes }); } catch {} }
+  } catch {}
+  fontsVer++; renderFonts(); changed();
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (ios && !navigator.standalone) $('hint').textContent = 'For full screen, add this page to your Home Screen first, then add your fonts there.';
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});
+})();
+
+window.storyType = { S, fonts, style, getBlob, stickerBlob, layout: b => layout(mctx, b), addFontFiles, loadPhoto };
+})();
+</script>
+</body>
+</html>
