@@ -1,15 +1,16 @@
 # Story Type
 
-Put brand fonts on story-sized photos and videos, in the browser. An internal Graedance tool.
+Put brand fonts on story and post-sized photos and videos, in the browser. An internal Graedance tool.
 
 - Folio Book, Spectral Light and Spectral Light Italic come with the app. Add any other font file (.ttf, .otf, .woff, .woff2) and it is kept on your device and never uploaded.
 - Take or choose a photo or a video and type. Tap the picture where you want the words, or tap the grid to put them in one of nine places. Texts in the same place stack in a tidy column and line up on their own.
 - iPhone HEIC photos open in every browser. Where the browser cannot read them itself, a decoder is fetched the first time one is opened.
-- Split the picture into two or three stacked panels and mix photos and videos in them. Choosing two or three files together splits it for you.
+- Pick the shape of the finished picture at its left side: 9:16 for a story, 4:5 or 2:3 for a post. Photos keep their framing and texts keep their place when the shape changes.
+- Split the picture into two or three stacked panels, in any of the three shapes, and mix photos and videos in them. Choosing two or three files together splits it for you.
 - Four fixed sizes: S, M, L and XL. M is the recommended size for reading text.
 - For text on a busy picture, give it a soft glow or a square-cornered block behind it. The glow or block is dark behind light text and light behind dark text.
 - Drag a text to place it by hand. It catches on the margins, the middle and the edges of the other texts.
-- Share or save the finished 1080 x 1920 picture, or copy the text alone on a clear background. With a video on the picture it makes a video, as long as the longest clip and up to a minute.
+- Share or save the finished picture at 1080 x 1920, 1080 x 1350 or 1080 x 1620, or copy the text alone on a clear background. With a video on the picture it makes a video, as long as the longest clip and up to a minute.
 
 One page, no build step, no tracking. Open `index.html` from any web server.
 
