@@ -203,8 +203,9 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
 'use strict';
 // The picture is always 1080 wide. Its shape sets the height: a 9:16 story, or a 4:5 or 2:3 post.
 // Everything is positioned in those pixels and the preview is just a scaled view.
+// The last number is how many times larger the finished picture is saved: posts go out at twice the size, 2160 wide.
 const W = 1080, MARGIN = 72, SMIN = 28, SMAX = 460;
-const SHAPES = { '9:16': [1920, 'Story, 9 by 16'], '4:5': [1350, 'Post, 4 by 5'], '2:3': [1620, 'Post, 2 by 3'] };
+const SHAPES = { '9:16': [1920, 'Story, 9 by 16', 1], '4:5': [1350, 'Post, 4 by 5', 2], '2:3': [1620, 'Post, 2 by 3', 2] };
 let H = 1920;
 // Rough areas Instagram covers with its own header and reply bar on a story. Placed text starts and stops just inside them.
 // Nothing covers a post, so there text goes out to the same margin as the sides.
@@ -486,8 +487,8 @@ function render() { if (raf || looping) return; raf = requestAnimationFrame(() =
 function loop() { if (!vids().length || exporting) { looping = false; return render(); } paint(); requestAnimationFrame(loop); }
 function startLoop() { if (!looping && !exporting && vids().length) { looping = true; requestAnimationFrame(loop); } }
 function renderBlob() {
-  const c = document.createElement('canvas'); c.width = W; c.height = H;
-  draw(c.getContext('2d'), 1, false);
+  const k = SHAPES[S.shape][2], c = document.createElement('canvas'); c.width = W * k; c.height = H * k;
+  draw(c.getContext('2d'), k, false);
   return new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('encode')), 'image/jpeg', 0.95));
 }
 // The finished picture is made ahead of time so Share can open straight from the tap. A video is only made when asked for.
@@ -865,8 +866,8 @@ async function loadImage(file) {
       $('toast').classList.remove('on');
     }
     if (!sw || !sh) throw new Error('image');
-    // Phone photos can be 48 megapixels. Keep a copy that is plenty for a picture 1080 wide and let the original go.
-    const s = Math.min(1, 2880 / Math.max(sw, sh));
+    // Phone photos can be 48 megapixels. Keep a copy that is plenty for a post 2160 wide and let the original go.
+    const s = Math.min(1, 4096 / Math.max(sw, sh));
     const c = document.createElement('canvas'); c.width = Math.round(sw * s); c.height = Math.round(sh * s);
     const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(src, 0, 0, c.width, c.height);
     return { el: c, kind: 'image', pw: c.width, ph: c.height };
@@ -1048,7 +1049,8 @@ async function share() {
 // Shorter videos go round again until it ends. It takes as long to make as it does to watch.
 const over = $('over'), ovBox = $('ovBox'), ovMsg = $('ovMsg'), ovGo = $('ovGo'), ovCancel = $('ovCancel');
 let actx = null, cancelExport = null, outVideo = null;
-const recType = () => window.MediaRecorder && ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'].find(t => MediaRecorder.isTypeSupported(t));
+// A video at twice the size needs a higher H.264 level than a story does.
+const recType = k => window.MediaRecorder && [...(k > 1 ? ['video/mp4;codecs=avc1.640033,mp4a.40.2'] : ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4;codecs=avc1.42E01E,mp4a.40.2']), 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'].find(t => MediaRecorder.isTypeSupported(t));
 // A steady 30 beats a second for drawing the frames. It runs off the page's own clock so it keeps time when the screen is busy.
 function ticker(fn) {
   try {
@@ -1059,9 +1061,9 @@ function ticker(fn) {
 }
 function fitOv(el) { const r = ovBox.getBoundingClientRect(), h = Math.max(160, Math.min(r.height, r.width * H / W)); el.style.height = h + 'px'; el.style.width = h * W / H + 'px'; }
 function closeOver() { over.hidden = true; ovBox.textContent = ''; if (outVideo) { URL.revokeObjectURL(outVideo.url); outVideo = null; } }
-async function makeVideo() {
+async function makeVideo(k = SHAPES[S.shape][2]) {
   if (exporting) return;
-  const type = recType();
+  const type = recType(k);
   if (!type || !stage.captureStream) return toast('This browser cannot make videos. Use Safari or Chrome.');
   const vs = vids(), lead = vs.reduce((a, c) => ((c.el.duration || 0) > (a.el.duration || 0) ? c : a));
   const dur = clamp(isFinite(lead.el.duration) && lead.el.duration > 0 ? lead.el.duration : 8, 0.5, MAXV);
@@ -1074,16 +1076,16 @@ async function makeVideo() {
     dest = actx.createMediaStreamDestination();
     for (const v of vs) { v.node = v.node || actx.createMediaElementSource(v.el); v.node.connect(dest); v.el.muted = false; v.el.play().catch(() => {}); }
   } catch { dest = null; for (const v of vs) v.el.muted = true; }
-  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const c = document.createElement('canvas'); c.width = W * k; c.height = H * k;
   const x = c.getContext('2d');
-  reflow(); draw(x, 1, false);
+  reflow(); draw(x, k, false);
   ovBox.textContent = ''; ovBox.appendChild(c); ovGo.hidden = true; ovCancel.textContent = 'Cancel'; ovMsg.textContent = 'Getting ready'; over.hidden = false; fitOv(c);
   let rec = null, stream = null;
   try {
     stream = c.captureStream(30);
     const tr = dest && dest.stream.getAudioTracks()[0], chunks = [];
     if (tr) stream.addTrack(tr);
-    rec = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 10e6, audioBitsPerSecond: 160e3 });
+    rec = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: k > 1 ? 20e6 : 10e6, audioBitsPerSecond: 160e3 });
     rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
     const stopped = new Promise((res, rej) => { rec.onstop = res; rec.onerror = () => rej(new Error('record')); });
     // Every video starts again from its first frame.
@@ -1095,12 +1097,12 @@ async function makeVideo() {
     })));
     let ended = false; const onEnd = () => { ended = true; };
     lead.el.addEventListener('ended', onEnd, { once: true });
-    draw(x, 1, false); rec.start();
+    draw(x, k, false); rec.start();
     await Promise.all(vs.map(v => v.el.play().catch(() => { v.el.muted = true; return v.el.play().catch(() => {}); })));
     const t0 = performance.now();
     await new Promise(res => {
       const stop = ticker(() => {
-        draw(x, 1, false);
+        draw(x, k, false);
         const t = (performance.now() - t0) / 1000;
         ovMsg.textContent = `Making your video: ${Math.min(Math.round(dur), Math.floor(t))} of ${Math.round(dur)} seconds`;
         if (ended || cancelled || t >= dur + 1 || t >= MAXV) { stop(); res(); }
@@ -1115,6 +1117,8 @@ async function makeVideo() {
   for (const v of vs) { v.el.muted = true; v.el.loop = true; if (v.node && dest) try { v.node.disconnect(dest); } catch {} v.el.play().catch(() => {}); }
   exporting = false; cancelExport = null; startLoop();
   if (cancelled) return closeOver();
+  // A device that cannot record at twice the size still gets its video, at the normal one.
+  if ((!blob || !blob.size) && k > 1) return makeVideo(1);
   if (!blob || !blob.size) { closeOver(); return toast('The video could not be made. Try again.'); }
   const mp4 = /mp4/.test(type), name = fileName(mp4 ? 'mp4' : 'webm'), file = new File([blob], name, { type: blob.type });
   outVideo = { blob, file, name, url: URL.createObjectURL(blob), secs: dur, sound: !!dest };
