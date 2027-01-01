@@ -10,7 +10,7 @@ Put brand fonts on story and post-sized photos and videos, in the browser. An in
 - Four fixed sizes: S, M, L and XL. M is the recommended size for reading text.
 - For text on a busy picture, give it a soft glow or a square-cornered block behind it. The glow or block is dark behind light text and light behind dark text.
 - Drag a text to place it by hand. It catches on the margins, the middle and the edges of the other texts.
-- Share or save the finished picture (1080 x 1920 for a story, 2160 x 2700 for 4:5, 2160 x 3240 for 2:3), or copy the text alone on a clear background. With a video on the picture it makes a video, as long as the longest clip and up to a minute.
+- Share or save the finished picture (1080 x 1920 for a story, 2160 x 2700 for 4:5, 2160 x 3240 for 2:3), or copy the text alone on a clear background. With a video on the picture it makes a video, as long as the longest clip and up to a minute. The video is built frame by frame from the clips themselves, at their own frame rate up to 60 a second, so motion stays as smooth as it was filmed. Where a browser or a file does not allow that, it is recorded as it plays, at the normal size.
 
 One page, no build step, no tracking. Open `index.html` from any web server.
 
